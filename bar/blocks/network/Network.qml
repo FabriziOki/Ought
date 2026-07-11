@@ -227,7 +227,7 @@ BarBlock {
                 sourceSize: Qt.size(28, 28)
                 fillMode: Image.PreserveAspectFit
                 smooth: true
-                // source: `file://${root.iconPath}state-offline.svg`
+                source: `file://${root.iconPath}state-offline.svg`
                 opacity: (!root.ethernetDevice && !root.ethernetConnecting && root.wifiDevice?.state === ConnectionState.Unknown) ? 1 : 0
                 Behavior on opacity {
                     NumberAnimation { duration: 250; easing.type: Easing.InOutQuad }

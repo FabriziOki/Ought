@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Controls
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Widgets
@@ -11,10 +10,8 @@ RowLayout {
 
   Repeater {
     model: ScriptModel {
-      values: {[...SystemTray.items.values]
-        .filter((item) => {
-          return (item.id != "chrome_status_icon_1")
-        })
+      values: {
+        return [...SystemTray.items.values].filter((item) => item.id != "chrome_status_icon_1")
       }
     }
 
@@ -48,13 +45,13 @@ RowLayout {
       IconImage {
         id: icon
         anchors.centerIn: parent
-        source: item.icon
+        source: delegate.item.icon
         implicitSize: 16
       }
 
       QsMenuAnchor {
         id: menuAnchor
-        menu: item.menu
+        menu: delegate.item.menu
 
         anchor.window: delegate.QsWindow.window
         anchor.adjustment: PopupAdjustment.Flip

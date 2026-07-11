@@ -275,6 +275,11 @@ RowLayout {
     "󰄄": "obs",
     "": "accessories-image-viewer",
     "": "unityhub",
+    "": "thunderbird",
+    "󰡬": "meshlab",
+    "󰤙": "freetube",
+    "": "gimp",
+    "": "steam",
   }
 }
 

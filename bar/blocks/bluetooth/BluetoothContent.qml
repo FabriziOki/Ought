@@ -185,7 +185,7 @@ Item {
                                 spacing: 10
 
                                 Image {
-                                    source: `file://${root.iconPath2}${modelData.icon || 'bluetooth'}.svg`
+                                    source: `file://${root.iconPath2}${delegateRoot.modelData.icon || 'bluetooth'}.svg`
                                     sourceSize: Qt.size(32, 32)
                                     fillMode: Image.PreserveAspectFit
                                     smooth: true
@@ -200,22 +200,48 @@ Item {
                                     Layout.alignment: Qt.AlignVCenter
 
                                     Text {
-                                        text: modelData.name || "Unknown Device"
+                                        text: delegateRoot.modelData.name || "Unknown Device"
                                         color: "#bdae93"
                                         font.family: "JetBrainsMono Nerd Font"
                                         font.pixelSize: 16
                                         elide: Text.ElideRight
                                         Layout.maximumWidth: 260
                                     }
-                                    Text {
-                                        // Changed from modelData.mac to modelData.address to match API
-                                        text: modelData.address 
-                                        color: "#80a89984"
-                                        font.family: "JetBrainsMono Nerd Font"
-                                        font.pixelSize: 12
-                                    }
-                                }
-
+                                    RowLayout {
+                                        spacing: 16
+                                        Layout.alignment: Qt.AlignVCenter
+                                        Text {
+                                            text: modelData.address 
+                                            color: "#80a89984"
+                                            font.family: "JetBrainsMono Nerd Font"
+                                            font.pixelSize: 12
+                                        }
+                                        RowLayout {
+                                        spacing: 6
+                                        Layout.alignment: Qt.AlignVCenter
+                                            Text {
+                                                text: {
+                                                    if (modelData.batteryAvailable) {
+                                                        return "󰥉"
+                                                    }
+                                                }
+                                                color: "#bdae93"
+                                                font.family: "JetBrainsMono Nerd Font"
+                                                font.pixelSize: 16
+                                            }
+                                            Text {
+                                                text: {
+                                                    if (modelData.batteryAvailable) {
+                                                        return modelData.battery * 100.0 + "%"
+                                                    }
+                                                }
+                                                color: "#bdae93"
+                                                font.family: "JetBrainsMono Nerd Font"
+                                                font.pixelSize: 14
+                                            }
+                                        }
+                                  }
+                            }  
                                 LoadingCircle {
                                     Layout.preferredWidth: 24; Layout.preferredHeight: 24
                                     Layout.alignment: Qt.AlignVCenter

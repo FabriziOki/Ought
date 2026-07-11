@@ -111,6 +111,7 @@ Scope {
                     anchors.centerIn: parent
 
                     Middle.Middle {}
+                    // Blocks.SystemTray {}
                 }
 
                 // Right side
