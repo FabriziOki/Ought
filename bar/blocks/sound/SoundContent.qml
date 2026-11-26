@@ -9,6 +9,14 @@ Item {
   required property Item wrapper  
   property string iconPath: "/home/oki/.local/share/icons/Gruvbox-Plus-Dark/panel/24/"
   property PwNode sink: Pipewire.defaultAudioSink
+  property int volume: Math.round((sink?.audio?.volume ?? 0) * 100)
+  property bool muted: sink?.audio?.muted ?? false
+  property string level: {
+    if (muted || volume === 0) return "off"
+    if (volume >= 66) return "high"
+    if (volume >= 33) return "medium"
+    return "low"
+  }
   
   implicitWidth: 300
   implicitHeight: 65
@@ -23,69 +31,23 @@ Item {
         spacing: 8
         
         Item {
-            Layout.preferredWidth: 32 
+            Layout.preferredWidth: 32
             Layout.preferredHeight: 32
             Layout.alignment: Qt.AlignCenter
 
-            Image {
-                anchors.fill: parent
-                source: `file://${root.iconPath}audio-volume-high.svg`
-                opacity: (Math.round(root.sink.audio.volume * 100) >= 66 && Math.round(root.sink.audio.volume * 100) <= 100) ? 1 : 0
-
-                Behavior on opacity {
-                    NumberAnimation { 
-                        duration: 250 
-                        easing.type: Easing.InOutQuad 
-                    }
+            Repeater {
+                model: ["high", "medium", "low", "off"]
+                Image {
+                    required property string modelData
+                    anchors.fill: parent
+                    source: `file://${root.iconPath}audio-volume-${modelData}.svg`
+                    opacity: root.level === modelData ? 1 : 0
+                    Behavior on opacity { NumberAnimation { duration: 250; easing.type: Easing.InOutQuad } }
+                    fillMode: Image.PreserveAspectFit
+                    smooth: true
                 }
-                fillMode: Image.PreserveAspectFit
-                smooth: true
             }
-            Image {
-                anchors.fill: parent
-                source: `file://${root.iconPath}audio-volume-medium.svg`
-                opacity: (Math.round(root.sink.audio.volume * 100) >= 33 && Math.round(root.sink.audio.volume * 100) <= 65) ? 1 : 0
-
-                Behavior on opacity {
-                    NumberAnimation { 
-                        duration: 250 
-                        easing.type: Easing.InOutQuad 
-                    }
-                }
-                fillMode: Image.PreserveAspectFit
-                smooth: true
-            }
-
-            Image {
-                anchors.fill: parent
-                source: `file://${root.iconPath}audio-volume-low.svg`
-                opacity: (Math.round(root.sink.audio.volume * 100) >= 1 && Math.round(root.sink.audio.volume * 100) <= 32) ? 1 : 0
-
-                Behavior on opacity {
-                    NumberAnimation { 
-                        duration: 250 
-                        easing.type: Easing.InOutQuad 
-                    }
-                }
-                fillMode: Image.PreserveAspectFit
-                smooth: true
-            }
-
-            Image {
-                anchors.fill: parent
-                source: `file://${root.iconPath}audio-volume-off.svg`
-                opacity: (Math.round(root.sink.audio.volume * 100) === 0) ? 1 : 0
-
-                Behavior on opacity {
-                    NumberAnimation { 
-                        duration: 250 
-                        easing.type: Easing.InOutQuad 
-                    }
-                }
-                fillMode: Image.PreserveAspectFit
-                smooth: true
-            }
-        }        
+        }
 
         Text {
           text: `${Math.round(volumeSlider.value)}%`
@@ -99,10 +61,9 @@ Item {
         Layout.fillWidth: true
         from: 0
         to: 100
-        value: Pipewire.defaultAudioSink.audio.volume * 100
-        onValueChanged: {
-          Pipewire.defaultAudioSink.audio.volume = value / 100
-        }
+        value: root.volume
+        // onMoved only fires on user drags, so external volume changes don't loop back
+        onMoved: if (root.sink?.audio) root.sink.audio.volume = value / 100
         
           background: Rectangle {
                   x: volumeSlider.leftPadding
@@ -165,6 +126,6 @@ Item {
       }      
   }
      PwObjectTracker { 
-    objects: [ Pipewire.defaultAudioSink ] 
+    objects: [ root.sink ] 
     }
   }

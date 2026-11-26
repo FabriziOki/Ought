@@ -27,7 +27,7 @@ Scope {
             // ── Window setup ─────────────────────────────────────────────────
             // Full screen height so the Wrapper can render below the bar strip.
             // Only 35px is exclusive — the rest is transparent + click-through.
-            height: screen.height
+            implicitHeight: screen.height
             color: "transparent"
 
             WlrLayershell.exclusiveZone: 35

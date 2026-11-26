@@ -10,7 +10,6 @@ Rectangle {
   Layout.preferredWidth: contentContainer.implicitWidth + leftPadding + rightPadding
   Layout.preferredHeight: 30
   Layout.alignment: Qt.AlignVCenter
-  anchors.verticalCenter: parent.verticalCenter
   radius: 5
 
   property Item content

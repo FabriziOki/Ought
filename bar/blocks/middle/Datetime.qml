@@ -1,31 +1,15 @@
 pragma Singleton
 
 import Quickshell
-import Quickshell.Io
 import QtQuick
 
 Singleton {
-  property string time;
-  property string date;
-
-  Process {
-    id: dateProc
-    command: ["date", "+%a %e %b|%R"]
-    running: true
-
-    stdout: SplitParser {
-      onRead: data => {
-        date = data.split("|")[0]
-        time = data.split("|")[1]
-      }
-    }
+  // Native clock: ticks exactly on minute boundaries, no `date` process every second
+  SystemClock {
+    id: clock
+    precision: SystemClock.Minutes
   }
 
-  Timer {
-    interval: 1000
-    running: true
-    repeat: true
-    onTriggered: dateProc.running = true
-  }
+  readonly property string date: Qt.formatDateTime(clock.date, "ddd d MMM")
+  readonly property string time: Qt.formatDateTime(clock.date, "hh:mm")
 }
-

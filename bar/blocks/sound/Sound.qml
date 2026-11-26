@@ -12,71 +12,36 @@ BarBlock {
   property PwNode sink: Pipewire.defaultAudioSink
   property string iconPath: "/home/oki/.local/share/icons/Gruvbox-Plus-Dark/panel/24/"
   property string iconPath2: "/home/oki/.local/share/icons/Gruvbox-Plus-Dark/actions/24/"
+  // sink is null until PipeWire finishes connecting
+  property int volume: Math.round((sink?.audio?.volume ?? 0) * 100)
+  property bool muted: sink?.audio?.muted ?? false
+  property string level: {
+    if (muted || volume === 0) return "off"
+    if (volume >= 66) return "high"
+    if (volume >= 33) return "medium"
+    return "low"
+  }
 
   content: RowLayout {
     spacing: -4 
     anchors.verticalCenter: parent.verticalCenter
 
     Item {
-        Layout.preferredWidth: 26 
+        Layout.preferredWidth: 26
         Layout.preferredHeight: 26
         Layout.alignment: Qt.AlignCenter
 
-        Image {
-            anchors.fill: parent
-            source: `file://${root.iconPath}audio-volume-high.svg`
-            opacity: (Math.round(root.sink.audio.volume * 100) >= 66 && Math.round(root.sink.audio.volume * 100) <= 100) ? 1 : 0
-
-            Behavior on opacity {
-                NumberAnimation { 
-                    duration: 250 
-                    easing.type: Easing.InOutQuad 
-                }
+        Repeater {
+            model: ["high", "medium", "low", "off"]
+            Image {
+                required property string modelData
+                anchors.fill: parent
+                source: `file://${root.iconPath}audio-volume-${modelData}.svg`
+                opacity: root.level === modelData ? 1 : 0
+                Behavior on opacity { NumberAnimation { duration: 250; easing.type: Easing.InOutQuad } }
+                fillMode: Image.PreserveAspectFit
+                smooth: true
             }
-            fillMode: Image.PreserveAspectFit
-            smooth: true
-        }
-        Image {
-            anchors.fill: parent
-            source: `file://${root.iconPath}audio-volume-medium.svg`
-            opacity: (Math.round(root.sink.audio.volume * 100) >= 33 && Math.round(root.sink.audio.volume * 100) <= 65) ? 1 : 0
-
-            Behavior on opacity {
-                NumberAnimation { 
-                    duration: 250 
-                    easing.type: Easing.InOutQuad 
-                }
-            }
-            fillMode: Image.PreserveAspectFit
-            smooth: true
-        }
-        Image {
-            anchors.fill: parent
-            source: `file://${root.iconPath}audio-volume-low.svg`
-            opacity: (Math.round(root.sink.audio.volume * 100) >= 1 && Math.round(root.sink.audio.volume * 100) <= 32) ? 1 : 0
-
-            Behavior on opacity {
-                NumberAnimation { 
-                    duration: 250 
-                    easing.type: Easing.InOutQuad 
-                }
-            }
-            fillMode: Image.PreserveAspectFit
-            smooth: true
-        }
-        Image {
-            anchors.fill: parent
-            source: `file://${root.iconPath}audio-volume-off.svg`
-            opacity: (Math.round(root.sink.audio.volume * 100) === 0) ? 1 : 0
-
-            Behavior on opacity {
-                NumberAnimation { 
-                    duration: 250 
-                    easing.type: Easing.InOutQuad 
-                }
-            }
-            fillMode: Image.PreserveAspectFit
-            smooth: true
         }
     }
   }

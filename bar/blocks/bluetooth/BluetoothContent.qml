@@ -220,21 +220,15 @@ Item {
                                         spacing: 6
                                         Layout.alignment: Qt.AlignVCenter
                                             Text {
-                                                text: {
-                                                    if (modelData.batteryAvailable) {
-                                                        return "󰥉"
-                                                    }
-                                                }
+                                                text: delegateRoot.modelData.batteryAvailable ? "󰥉" : ""
                                                 color: "#bdae93"
                                                 font.family: "JetBrainsMono Nerd Font"
                                                 font.pixelSize: 16
                                             }
                                             Text {
-                                                text: {
-                                                    if (modelData.batteryAvailable) {
-                                                        return modelData.battery * 100.0 + "%"
-                                                    }
-                                                }
+                                                text: delegateRoot.modelData.batteryAvailable
+                                                    ? Math.round(delegateRoot.modelData.battery * 100) + "%"
+                                                    : ""
                                                 color: "#bdae93"
                                                 font.family: "JetBrainsMono Nerd Font"
                                                 font.pixelSize: 14

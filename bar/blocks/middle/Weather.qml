@@ -48,11 +48,11 @@ Singleton {
         command: [
             "curl", "-sL",
             "https://api.open-meteo.com/v1/forecast" +
-            "?latitude=25.05&longitude=121.53" +
+            "?latitude=-25.27&longitude=-57.49" +
             "&current=temperature_2m,apparent_temperature,relativehumidity_2m,weathercode,uv_index,windspeed_10m" +
             "&hourly=precipitation_probability" +
             "&daily=weathercode,temperature_2m_max,temperature_2m_min,precipitation_probability_max,uv_index_max,sunrise,sunset" +
-            "&timezone=Asia%2FTaipei" +
+            "&timezone=America%2FAsuncion" +
             "&forecast_days=3"
         ]
 

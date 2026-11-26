@@ -2,7 +2,6 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
-import Quickshell.Io
 import Quickshell.Networking
 import "../../components"
 import "../../../"
@@ -18,39 +17,14 @@ Item {
     property string iconPath2: "/home/oki/.local/share/icons/Gruvbox-Plus-Dark/status/48/"
     property string iconPath3: "/home/oki/.local/share/icons/Gruvbox-Plus-Dark/emblems/48/"
 
-    // ── Ethernet (Process — not yet in native API) ────────────────────────────
-    property string wiredInterface: ""
-    property string wiredStatus:    "disconnected"
-
-    Process {
-        id: ethernetStatusProc
-        command: ["sh", "-c", "nmcli -t -f DEVICE,TYPE,STATE device status | grep ':ethernet' || echo 'adapter:ethernet:disconnected'"]
-        running: true
-        stdout: SplitParser {
-            onRead: data => {
-                if (data) {
-                    const parts         = data.split(":")
-                    root.wiredInterface = parts[0] || ""
-                    root.wiredStatus    = parts[2] || "disconnected"
-                } else {
-                    root.wiredStatus = "disconnected"
-                }
-            }
-        }
+    // ── Ethernet — native WiredDevice ─────────────────────────────────────────
+    property var wiredDevice: Networking.devices.values.find(d => d.type === DeviceType.Wired) ?? null
+    readonly property string wiredInterface: wiredDevice?.name ?? ""
+    readonly property string wiredStatus: {
+        if (wiredDevice?.connected) return "connected"
+        if (wiredDevice?.state === ConnectionState.Connecting) return "connecting"
+        return "disconnected"
     }
-
-    Timer {
-        interval: 5000
-        running: true
-        repeat: true
-        onTriggered: ethernetStatusProc.running = true
-    }
-
-    Process {
-        id: wifiToggleCmd
-        onExited: wifiStateChecker.running = true   // re-check state after toggling
-    }
-
 
     // ── Wifi — native API ─────────────────────────────────────────────────────
     property var wifiDevice: {
@@ -60,7 +34,7 @@ Item {
 
     property var currentWifiNetwork: {
         const nets = wifiDevice?.networks?.values ?? []
-        return nets.find(n => n.state === ConnectionState.Connected) ?? null
+        return nets.find(n => n.connected) ?? null
     }
 
     // Null-guarded connection status
@@ -76,13 +50,14 @@ Item {
     readonly property string ssid:           currentWifiNetwork?.name ?? ""
     readonly property int    signalStrength: Math.round((currentWifiNetwork?.signalStrength ?? 0) * 100)
 
-    property bool isWifiConnected: wifiDevice?.state === ConnectionState.Connected ?? false
+    property bool isWifiConnected: wifiDevice?.state === ConnectionState.Connected
+    property bool wifiEnabled: Networking.wifiEnabled
 
     // ── Available networks — at root so onAvailableNetworksChanged fires ─────
     property var availableNetworks: {
         const nets = wifiDevice?.networks?.values ?? []
         return nets
-            .filter(n => n.state !== ConnectionState.Connected)
+            .filter(n => !n.connected)
             .sort((a, b) => b.signalStrength - a.signalStrength)
     }
 
@@ -144,7 +119,7 @@ Item {
                     smooth: true
                     opacity: root.wiredStatus === "connected" ? 1 : 0.5
                     Behavior on opacity { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
-                    anchors.verticalCenter: parent.verticalCenter
+                    Layout.alignment: Qt.AlignVCenter
                 }
 
                 ColumnLayout {
@@ -188,7 +163,7 @@ Item {
                             Text {
                                 text: {
                                     if (root.wiredStatus === "connected") return "Connected"
-                                    if (root.wiredStatus === "unavailable" || root.wiredStatus === "connecting (getting IP configuration)") return "Connecting.."
+                                    if (root.wiredStatus === "connecting") return "Connecting.."
                                     return "Unavailable"
                                 }
                                 color: root.wiredStatus === "connected" ? "#79740e" : "#80bdae93"
@@ -211,7 +186,7 @@ Item {
                             implicitWidth: 24; implicitHeight: 24   
                             Layout.alignment: Qt.AlignVCenter
                             Layout.rightMargin: 10
-                            visible: root.wiredStatus === "unavailable" || root.wiredStatus === "connecting (getting IP configuration)"
+                            visible: root.wiredStatus === "connecting"
                             running: visible
                         }
 
@@ -283,11 +258,8 @@ Item {
 
                 ToggleSwitch {
                     id: wifiToggle
-                    checked: root.wifiDevice.state === ConnectionState.Connected
-                    onToggled: newState => {
-                        wifiToggleCmd.command = ["nmcli", "radio", "wifi", newState ? "on" : "off"]
-                        wifiToggleCmd.running = true
-                    }
+                    checked: root.wifiEnabled
+                    onToggled: newState => Networking.wifiEnabled = newState
                 }
             }
         }
@@ -345,7 +317,7 @@ Item {
                     }
 
                     Text {
-                        text: root.connectionStatus === "connected" ? WifiSecurityType.toString(root.currentWifiNetwork.securiy) : ""
+                        text: root.connectionStatus === "connected" ? WifiSecurityType.toString(root.currentWifiNetwork?.security) : ""
                         color: "#80a89984"
                         font.family: "JetBrainsMono Nerd Font"
                         font.pixelSize: 12
@@ -359,7 +331,7 @@ Item {
                     sourceSize: Qt.size(28, 28)
                     fillMode: Image.PreserveAspectFit
                     smooth: true
-                    opacity: root.connectionStatus === "connected" && root.currentWifiNetwork.security ? 1 : 0
+                    opacity: root.connectionStatus === "connected" && (root.currentWifiNetwork?.security ?? WifiSecurityType.Open) !== WifiSecurityType.Open ? 1 : 0
                     Behavior on opacity { NumberAnimation { duration: 150 } }
                 }
 
@@ -421,14 +393,14 @@ Item {
                 color: "#80a89984"
                 font.family: "JetBrainsMono Nerd Font"
                 font.pixelSize: 16
-                visible: !root.isWifiConnected
+                visible: !root.wifiEnabled
             }
 
             // Scanning — uses native scannerEnabled
             RowLayout {
                 anchors.centerIn: parent
                 spacing: 10
-                visible: root.scanning
+                visible: root.scanning && root.wifiEnabled
 
                 LoadingCircle { implicitHeight: 24; implicitWidth: 24; running: parent.visible }
 
@@ -446,7 +418,7 @@ Item {
                 spacing: 2.5
                 model: root.availableNetworks
                 visible: !root.scanning
-                      && root.isWifiConnected
+                      && root.wifiEnabled
                       && root.availableNetworks.length > 0
 
                 delegate: Rectangle {
@@ -470,7 +442,7 @@ Item {
                     MouseArea {
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: netItem.modelData.connectTo()
+                        onClicked: netItem.modelData.connect()
                     }
 
                     RowLayout {

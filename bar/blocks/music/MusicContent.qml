@@ -67,10 +67,6 @@ Item {
         onTriggered: root.activePlayer?.positionChanged()
     }
 
-    FrameAnimation {
-        running: root.activePlayer?.playbackState === MprisPlaybackState.Playing
-        onTriggered: root.activePlayer?.positionChanged()
-    }
     function formatTime(s: real): string {
         const m = Math.floor(s / 60)
         return `${m}:${String(Math.floor(s % 60)).padStart(2, "0")}`
@@ -90,7 +86,7 @@ Item {
                 id: albumArt
                 Layout.preferredWidth: 120
                 Layout.preferredHeight: 120
-                source: root.activePlayer.trackArtUrl 
+                source: root.activePlayer?.trackArtUrl ?? ""
                 fillMode: Image.PreserveAspectCrop
                 smooth: true
                 mipmap: true
@@ -278,7 +274,7 @@ Item {
             spacing: 8
         
             Text {
-                text: root.formatTime(root.activePlayer.position) || "0:00" 
+                text: root.formatTime(root.activePlayer?.position ?? 0)
                 color: "#a89984"
                 font.family: "JetBrainsMono Nerd Font"
                 font.pixelSize: 14
@@ -330,7 +326,7 @@ Item {
             }
         
             Text {
-                text: root.formatTime(root.activePlayer.length - root.activePlayer.position) || "0:00"
+                text: root.formatTime(Math.max(0, (root.activePlayer?.length ?? 0) - (root.activePlayer?.position ?? 0)))
                 color: "#a89984"
                 font.family: "JetBrainsMono Nerd Font"
                 font.pixelSize: 14
@@ -353,6 +349,10 @@ Item {
         // Crucial: hide any text that spills outside the boundaries!
         clip: true 
 
+        // distance the text has to travel; 0 when it already fits
+        readonly property real overflow: Math.max(0, mainText.implicitWidth - width)
+        onOverflowChanged: mainText.x = 0   // new track: don't stay scrolled mid-way
+
         Text {
             id: mainText
             // Do NOT use elide here! We want the text to fully render its true width.
@@ -360,7 +360,7 @@ Item {
             SequentialAnimation on x {
                 loops: Animation.Infinite
                 // Only run the animation if the text is physically wider than the container
-                running: mainText.implicitWidth > container.width && container.width > 0
+                running: container.overflow > 0 && container.width > 0
 
                 // 1. Wait for 2 seconds before moving
                 PauseAnimation { duration: 2000 }
@@ -369,7 +369,7 @@ Item {
                 NumberAnimation {
                     to: container.width - mainText.implicitWidth
                     // Calculate duration dynamically: longer text takes longer to scroll
-                    duration: (mainText.implicitWidth - container.width) * 30 
+                    duration: container.overflow * 30
                     easing.type: Easing.InOutQuad
                 }
                 
@@ -379,7 +379,7 @@ Item {
                 // 4. Smoothly slide back to the start
                 NumberAnimation {
                     to: 0
-                    duration: (mainText.implicitWidth - container.width) * 30
+                    duration: container.overflow * 30
                     easing.type: Easing.InOutQuad
                 }
             }

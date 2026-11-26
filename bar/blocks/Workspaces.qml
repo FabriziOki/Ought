@@ -10,7 +10,7 @@ import "../components"
 RowLayout {
   spacing: 0
   property HyprlandMonitor monitor: Hyprland.monitorFor(screen)
-  anchors.verticalCenter: parent.verticalCenter
+  Layout.alignment: Qt.AlignVCenter
 
   property string iconPath: "/home/oki/.local/share/icons/Gruvbox-Plus-Dark/apps/scalable/"
   property string iconPath2: "/home/oki/.local/share/icons/Gruvbox-Plus-Dark/apps/48/"
@@ -65,7 +65,6 @@ RowLayout {
         }
       }
       Layout.preferredWidth: content.width + 20
-      anchors.verticalCenter: parent.verticalCenter
 
       Rectangle {
         visible: !isActive && !isOpen
@@ -225,7 +224,7 @@ RowLayout {
       }
 
       if (!(c in symbolChunkInd)) {
-        if (chunks[chunks.length - 1].type == "icon") {
+        if (chunks[chunks.length - 1]?.type === "icon") {
           chunks.push({type: "spacer"})
         }
         symbolChunkInd[c] = chunks.length
@@ -280,6 +279,11 @@ RowLayout {
     "󰤙": "freetube",
     "": "gimp",
     "": "steam",
+    "": "org.gramps_project.Gramps",
+    "󰇛": "pointer-drag-symbolic",
+    "": "pdfshuffler",
+    "": "keepassxc",
+
   }
 }
 

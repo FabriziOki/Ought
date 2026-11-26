@@ -34,7 +34,9 @@ Item {
         // }
 
         Image {
-            source: "/home/oki/.local/share/icons/Gruvbox-Plus-Dark/" + NotificationManager.current.icon
+            source: NotificationManager.current?.icon
+                ? "/home/oki/.local/share/icons/Gruvbox-Plus-Dark/" + NotificationManager.current.icon
+                : ""
             sourceSize: Qt.size(36, 36)
             smooth: true
         }

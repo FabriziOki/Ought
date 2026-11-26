@@ -17,8 +17,8 @@ Item {
     property string iconPath6: "/home/oki/.local/share/icons/Gruvbox-Plus-Dark/status/symbolic/"
     property string iconPath7: "/home/oki/.local/share/icons/Gruvbox-Plus-Dark/apps/16/"
 
-    property var battery: UPower.devices.values[0]
-    property var isCharging: battery.state === UPowerDeviceState.Charging
+    property UPowerDevice battery: UPower.displayDevice
+    property bool isCharging: battery.state === UPowerDeviceState.Charging
     property string p: PowerProfile.toString(PowerProfiles.profile).toLowerCase().replace("powersaver", "powersave")
     property string s: isCharging ? "-charging" : ""
     property int itemHeight: 45
