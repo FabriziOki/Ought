@@ -12,3 +12,6 @@ StyledSlider 1.0 StyledSlider.qml
 IconButton 1.0 IconButton.qml
 MarqueeText 1.0 MarqueeText.qml
 Caption 1.0 Caption.qml
+TextButton 1.0 TextButton.qml
+PasswordField 1.0 PasswordField.qml
+ListRow 1.0 ListRow.qml

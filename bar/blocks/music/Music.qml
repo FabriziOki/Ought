@@ -80,7 +80,7 @@ BarBlock {
                 waves: 9
                 baseRadius: Theme.get.scaled(15)
                 minAmplitude: 0.75
-                maxAmplitude: 2
+                maxAmplitude: 1.5
                 spinDuration: 10000
                 Behavior on fillColor { ColorAnimation { duration: 200 } }
             }
@@ -89,7 +89,7 @@ BarBlock {
                 width: parent.width
                 time: root.time
                 fillColor: root.circleColors[1]
-                waves: 6
+                waves: 9
                 baseRadius: Theme.get.scaled(12)
                 minAmplitude: 0.75
                 maxAmplitude: 1.5

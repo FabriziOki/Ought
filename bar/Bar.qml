@@ -1,6 +1,7 @@
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Io
+import Quickshell.Hyprland
 import QtQuick
 import QtQuick.Layouts
 import "blocks" as Blocks
@@ -29,6 +30,14 @@ Scope {
             color: "transparent"
 
             WlrLayershell.exclusiveZone: 35
+            WlrLayershell.keyboardFocus: popouts.pinned ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+
+            // Keyboard for pinned popouts, click outside closes
+            HyprlandFocusGrab {
+                windows: [bar]
+                active: popouts.pinned
+                onCleared: popouts.hasCurrent = false
+            }
 
             // Clickable areas
             mask: Region {
@@ -143,6 +152,7 @@ Scope {
                 target: NotificationManager
 
                 function onActiveChanged() {
+                    if (popouts.pinned) return
                     if (NotificationManager.active) {
                         popouts.currentName   = "toast"
                         // popouts.currentCenter =  notificationBlock.mapToItem(allBlocks, 0, 0).x + notificationBlock.width / 2
@@ -159,6 +169,7 @@ Scope {
             Wrapper {
                 id: popouts
                 barWidth: bar.width
+                onPinnedChanged: if (!pinned) closeDelay.start()
 
                 x: {
                     const ideal = currentCenter - implicitWidth / 2
@@ -204,7 +215,7 @@ Scope {
                 id: closeDelay
                 interval: 100
                 onTriggered: {
-                    if (!popoutHover.hovered) {
+                    if (!popoutHover.hovered && !popouts.pinned) {
                         popouts.hasCurrent = false
                     }
                 }
@@ -220,6 +231,7 @@ Scope {
                     return item.mapToItem(allBlocks, 0, 0).x + item.width / 2
                 }
 
+                if (popouts.pinned) return
                 closeDelay.stop()
 
                 if (inBlock(soundBlock)) {

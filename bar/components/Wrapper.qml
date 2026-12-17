@@ -10,6 +10,7 @@ Item {
     property string currentName: ""
     property real currentCenter: 0
     property bool hasCurrent: false
+    property bool pinned: false
 
     property real _lastWidth: 0
     
@@ -56,7 +57,8 @@ Item {
         Loader {
             id: content
 
-            anchors.centerIn: parent
+            anchors.top: parent.top
+            anchors.horizontalCenter: parent.horizontalCenter
             opacity: 1
             scale: 1
             active: root.hasCurrent

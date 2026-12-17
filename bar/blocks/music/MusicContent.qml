@@ -66,7 +66,6 @@ Item {
 
     // Blurred cover
     Item {
-        anchors.centerIn: parent
         width: root.width
         height: Math.min(root.height, root.wrapper.height)
         visible: root.activePlayer !== null

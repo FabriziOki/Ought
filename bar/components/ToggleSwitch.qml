@@ -1,19 +1,20 @@
 import QtQuick
+import "../../"
 
 Rectangle {
     id: toggleRoot 
     
     property bool checked: false
     signal toggled(bool newState)
-    property color checkedColor: "#458588"
+    property color checkedColor: Theme.get.accent
     property color uncheckedColor: "#665c54"
     property color checkedColorButton: "#ebdbb2"
     property color uncheckedColorButton: "#a89984"
     property alias pressed: switchMouseArea.pressed
     property alias hovered: switchMouseArea.containsMouse
     
-    width: 50
-    height: 26
+    implicitWidth: 44
+    implicitHeight: 24
     radius: height / 2
     color: checked ? checkedColor : uncheckedColor
 
@@ -40,9 +41,6 @@ Rectangle {
         anchors.fill: parent
         cursorShape: Qt.PointingHandCursor
         
-        onClicked: {
-            toggleRoot.checked = !toggleRoot.checked
-            toggleRoot.toggled(toggleRoot.checked)
-        }
+        onClicked: toggleRoot.toggled(!toggleRoot.checked)
     }
 }

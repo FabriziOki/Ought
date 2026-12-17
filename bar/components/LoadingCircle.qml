@@ -1,52 +1,51 @@
 import QtQuick
-import Quickshell
+import QtQuick.Window
 import "../../"
 
-Item {
-    id: loadingSpinner
-    width: 24
-    height: 24
-    
-    implicitWidth: 24
-    implicitHeight: 24
+ShaderEffect {
+    id: root
 
-    property int currentFrame: 1
-    property int frameCount: 11
     property bool running: true
-    
-    // ms per frame
-    property int frameInterval: 60 
+    property int fps: 60
+    property int spinDuration: 2200
+    property int stretchDuration: 1400
 
-    // Preload frames
-    Repeater {
-        model: loadingSpinner.frameCount
-        
-        Image {
-            anchors.fill: parent
-                                    
-            source: {
-                let frameNum = index + 1; 
-                
-                let pad = frameNum < 10 ? "0" : ""; 
-                
-                return Theme.get.icon("animations/24", "nm-stage01-connecting" + pad + frameNum);
-            }
+    property color fillColor: Theme.get.accent
+    property color trackColor: Theme.get.progressBarBg
+    property real thickness: 2.5
 
-            sourceSize: Qt.size(loadingSpinner.width, loadingSpinner.height)
-            
-            smooth: true
-            antialiasing: true
-            
-            visible: loadingSpinner.currentFrame === index
-        }
+    // ms
+    property real time: 0
+
+    function ease(x: real): real {
+        const t = Math.max(0, Math.min(1, x))
+        return t * t * (3 - 2 * t)
     }
 
+    // Used by the shader
+    readonly property real size: width
+    readonly property real pixel: 1 / Screen.devicePixelRatio
+    readonly property real cycle: time / stretchDuration
+    readonly property real head: ease(cycle % 1 * 2)
+    readonly property real tail: ease(cycle % 1 * 2 - 1)
+    readonly property real sweep: 0.6 + 4 * (head - tail)
+    readonly property real start: (time / spinDuration * 2 * Math.PI + 4 * (Math.floor(cycle) + tail)) % (2 * Math.PI)
+
+    implicitWidth: 20
+    implicitHeight: 20
+    fragmentShader: Qt.resolvedUrl("shaders/spinner.frag.qsb")
+
     Timer {
-        interval: loadingSpinner.frameInterval
-        running: loadingSpinner.running
+        property real last: 0
+        interval: 1000 / root.fps
+        running: root.running && root.visible
         repeat: true
+        onRunningChanged: last = Date.now()
         onTriggered: {
-            loadingSpinner.currentFrame = (loadingSpinner.currentFrame + 1) % loadingSpinner.frameCount
+            const now = Date.now()
+            // Skip ahead at most 100ms
+            root.time += Math.min(100, now - last)
+            last = now
         }
     }
 }

@@ -19,6 +19,7 @@ Singleton {
     accent: "#af3a03"
     textColor: "#ebdbb2"
     textMuted: "#a89984"
+    error: "#fb4934"
     titleSize: 16
     bodySize: 14
     captionSize: 12
@@ -80,6 +81,7 @@ Singleton {
     property color accent
     property color textColor
     property color textMuted
+    property color error
     property int titleSize
     property int bodySize
     property int captionSize

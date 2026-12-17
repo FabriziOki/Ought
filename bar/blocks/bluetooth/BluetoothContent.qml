@@ -2,8 +2,8 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 import Quickshell.Bluetooth
-import Quickshell.Io
 import "../../components"
 import "../../../"
 
@@ -13,469 +13,127 @@ Item {
     required property Item wrapper
 
     property var adapter: Bluetooth.defaultAdapter
-    property bool btStatus: adapter?.state ?? false
+    readonly property bool btEnabled: adapter?.enabled ?? false
+    readonly property bool searching: adapter?.discovering ?? false
 
-    property var pairedDevices: {
-        if (!adapter) return [];
-        return adapter.devices.values.filter(d => d.paired);
+    // Connected, saved, then new
+    readonly property var devices: {
+        const rank = d => (d.connected ? 2 : 0) + (d.paired ? 1 : 0)
+        const unnamed = /^([0-9A-F]{2}[-:]){5}[0-9A-F]{2}$/i
+        return [...(adapter?.devices?.values ?? [])]
+            .filter(d => d.paired || (d.name && !unnamed.test(d.name)))
+            .sort((a, b) => rank(b) - rank(a) || a.name.localeCompare(b.name))
+    }
+    readonly property bool working: devices.some(d => d.pairing || d.state === BluetoothDeviceState.Connecting)
+
+    property var openDevice: null
+
+    function search(on: bool) {
+        if (!adapter) return
+        adapter.discovering = on
+        if (on) {
+            adapter.pairable = true
+            adapter.discoverableTimeout = 30
+            searchTimeout.restart()
+        }
+        adapter.discoverable = on
     }
 
-    property var newDevices: {
-        if (!adapter) return [];
-        return adapter.devices.values.filter(d => !d.paired);
+    // Searching slows down connections
+    onWorkingChanged: if (working && searching) search(false)
+    Component.onDestruction: if (searching) search(false)
+
+    Timer {
+        id: searchTimeout
+        interval: 30000
+        onTriggered: if (root.searching) root.search(false)
     }
 
-    Process {
-        id: bredrScanProc
-        // Classic scan, gets names and icons
-        command: ["bluetoothctl", "--timeout", "20", "scan", "bredr"]
-    }
-
-    Process {
-        id: manualPairProc
-        property string targetMac: ""
-        
-        command: ["sh", "-c", `bluetoothctl trust ${targetMac} && bluetoothctl pair ${targetMac} && bluetoothctl connect ${targetMac}`]
-    }
-
-    implicitWidth:  300
-    implicitHeight: 350
+    implicitWidth: 340
+    implicitHeight: layout.implicitHeight + Theme.get.popupPadding * 2
 
     ColumnLayout {
-        anchors.fill: parent
-        anchors.margins: 10
-        spacing: 5
+        id: layout
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
+        anchors.margins: Theme.get.popupPadding
+        spacing: Theme.get.popupGap
 
         // Header
-        Rectangle {
+        RowLayout {
             Layout.fillWidth: true
-            Layout.preferredHeight: Theme.get.popupItemHeight
-            color: Theme.get.popupItemBgOnColor
-            topLeftRadius: 15; topRightRadius: 15
-            bottomLeftRadius: 15; bottomRightRadius: 15
-
-            RowLayout {
-                anchors.fill: parent
-                anchors.leftMargin: 10
-                anchors.rightMargin: 10
-
-                Image {
-                    source: Theme.get.icon("devices/scalable", "bluetooth")
-                    sourceSize: Qt.size(32, 32)
-                    fillMode: Image.PreserveAspectFit
-                    smooth: true
-                    opacity: root.btStatus ? 1 : 0.5
-                    Behavior on opacity { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
-                }
-
-                Item { Layout.rightMargin: 5 }
-
-                Text {
-                    text: "Bluetooth"
-                    color: root.btStatus ? "#bdae93" : "#80bdae93"
-                    font.family: Theme.get.fontFamily
-                    font.pixelSize: 20
-                    font.weight: root.btStatus ? 600 : 200
-                }
-
-                Item { Layout.fillWidth: true }
-
-                ToggleSwitch {
-                    id: blueToggle
-                    checked: root.btStatus
-                    onToggled: newState => {
-                        if (root.adapter) root.adapter.enabled = newState;
-                    }
-                }
-            }
-        }
-
-        // Off
-        Item {
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            visible: !root.btStatus
+            Layout.leftMargin: 4
+            spacing: 10
 
             Text {
-                anchors.centerIn: parent
-                text: "Bluetooth is turned off"
-                color: "#80a89984"
+                text: "Bluetooth"
+                color: Theme.get.textColor
                 font.family: Theme.get.fontFamily
-                font.pixelSize: 16
+                font.pixelSize: Theme.get.titleSize
+                font.weight: 700
+            }
+            Caption {
+                Layout.fillWidth: true
+                text: {
+                    if (!root.adapter) return "No adapter"
+                    if (root.adapter.state === BluetoothAdapterState.Blocked) return "Blocked by rfkill"
+                    if (root.adapter.state === BluetoothAdapterState.Enabling) return "Turning on..."
+                    if (!root.btEnabled) return "Off"
+                    return root.devices.length === 0 && !root.searching ? "No devices" : ""
+                }
+            }
+            ToggleSwitch {
+                enabled: root.adapter !== null
+                checked: root.btEnabled
+                onToggled: newState => root.adapter.enabled = newState
             }
         }
 
-        // On
-        ColumnLayout {
+        // Devices
+        Flickable {
             Layout.fillWidth: true
-            Layout.fillHeight: true
-            visible: root.btStatus
-            spacing: 5
+            Layout.preferredHeight: Math.min(list.implicitHeight, 340)
+            visible: root.btEnabled && root.devices.length > 0
+            contentHeight: list.implicitHeight
+            boundsBehavior: Flickable.StopAtBounds
+            clip: true
 
-            // Paired
-            RowLayout {
-                Layout.fillWidth: true
-                Layout.leftMargin: 10; Layout.rightMargin: 10
+            Column {
+                id: list
+                width: parent.width
+                spacing: 6
 
-                Text {
-                    text: "Trusted Devices"
-                    color: "#a89984"
-                    font.family: Theme.get.fontFamily
-                    font.pixelSize: 14
-                    font.weight: 200
-                }
-                Image {
-                    source: Theme.get.icon("emblems/48", "blueman-paired-emblem")
-                    sourceSize: Qt.size(20, 20)
-                    fillMode: Image.PreserveAspectFit
-                    smooth: true
-                }
-            }
+                Repeater {
+                    model: ScriptModel { values: root.devices }
 
-            ListView {
-                id: pairedList
-                Layout.fillWidth: true
-                Layout.preferredHeight: contentHeight
-                Layout.maximumHeight: 130
-                clip: true
-                spacing: 2.5
-                model: root.pairedDevices
-                property string expandedAddress: ""
-
-                delegate: Rectangle {
-                    id: delegateRoot
-                    required property var modelData
-                    required property int index
-                    readonly property bool isExpanded: pairedList.expandedAddress === modelData.address
-                    width: ListView.view.width
-
-                    height: Theme.get.popupItemHeight + (isExpanded ? dropdownMenu.implicitHeight : 0)
-                    Behavior on height { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
-
-                    clip: true
-
-                    color: (delegateMouse.containsMouse || isExpanded) ? Qt.lighter(Theme.get.popupItemBgOnColor, 1.2) : Theme.get.popupItemBgOnColor
-                    Behavior on color { ColorAnimation { duration: 150 } }
-                    topLeftRadius:     index === 0 ? 15 : 5
-                    topRightRadius:    index === 0 ? 15 : 5
-                    bottomLeftRadius:  index === ListView.view.count - 1 ? 15 : 5
-                    bottomRightRadius: index === ListView.view.count - 1 ? 15 : 5
-
-                    ColumnLayout {
-                        anchors.fill: parent
-                        spacing: 0
-
-                        Item {
-                            Layout.fillWidth: true
-                            Layout.preferredHeight: Theme.get.popupItemHeight
-
-                            RowLayout {
-                                anchors.fill: parent
-                                anchors.leftMargin: 10; anchors.rightMargin: 10
-                                spacing: 10
-
-                                Image {
-                                    source: Theme.get.icon("devices/scalable", delegateRoot.modelData.icon || 'bluetooth')
-                                    sourceSize: Qt.size(32, 32)
-                                    fillMode: Image.PreserveAspectFit
-                                    smooth: true
-                                    onStatusChanged: {
-                                        if (status === Image.Error)
-                                            source = Theme.get.icon("devices/scalable", "bluetooth")
-                                    }
-                                }
-
-                                ColumnLayout {
-                                    spacing: 0
-                                    Layout.alignment: Qt.AlignVCenter
-
-                                    Text {
-                                        text: delegateRoot.modelData.name || "Unknown Device"
-                                        color: "#bdae93"
-                                        font.family: Theme.get.fontFamily
-                                        font.pixelSize: 16
-                                        elide: Text.ElideRight
-                                        Layout.maximumWidth: 260
-                                    }
-                                    RowLayout {
-                                        spacing: 16
-                                        Layout.alignment: Qt.AlignVCenter
-                                        Text {
-                                            text: modelData.address 
-                                            color: "#80a89984"
-                                            font.family: Theme.get.fontFamily
-                                            font.pixelSize: 12
-                                        }
-                                        RowLayout {
-                                        spacing: 6
-                                        Layout.alignment: Qt.AlignVCenter
-                                            Text {
-                                                text: delegateRoot.modelData.batteryAvailable ? "󰥉" : ""
-                                                color: "#bdae93"
-                                                font.family: Theme.get.fontFamily
-                                                font.pixelSize: 16
-                                            }
-                                            Text {
-                                                text: delegateRoot.modelData.batteryAvailable
-                                                    ? Math.round(delegateRoot.modelData.battery * 100) + "%"
-                                                    : ""
-                                                color: "#bdae93"
-                                                font.family: Theme.get.fontFamily
-                                                font.pixelSize: 14
-                                            }
-                                        }
-                                  }
-                            }  
-                                LoadingCircle {
-                                    Layout.preferredWidth: 24; Layout.preferredHeight: 24
-                                    Layout.alignment: Qt.AlignVCenter
-                                    Layout.rightMargin: 5
-                                    visible: (modelData.state === BluetoothDeviceState.Connecting || modelData.state === BluetoothDeviceState.Disconnecting) ? true : false
-                                    running: visible
-                                }
-
-                                Image {
-                                    source: Theme.get.icon("emblems/48", "checkmark")
-                                    sourceSize: Qt.size(24, 24)
-                                    fillMode: Image.PreserveAspectFit
-                                    smooth: true
-                                    opacity: (modelData.state === BluetoothDeviceState.Connected) ? 1 : 0
-                                    Behavior on opacity { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
-                                }
-
-                                Item { Layout.fillWidth: true }
-                            }
-
-                    
-
-                            MouseArea {
-                                id: delegateMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                acceptedButtons: Qt.LeftButton | Qt.RightButton
-                                
-                                onClicked: (mouse) => {
-                                    if (mouse.button === Qt.LeftButton) {
-                                        if (modelData.connected) modelData.disconnect();
-                                        else modelData.connect();
-                                    } else if (mouse.button === Qt.RightButton) {
-                                        if (pairedList.expandedAddress === modelData.address) {
-                                            pairedList.expandedAddress = "";
-                                        } else {
-                                            pairedList.expandedAddress = modelData.address;
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                        // Dropdown
-                        Item {
-                            id: dropdownMenu
-                            Layout.fillWidth: true
-                            implicitHeight: 80
-                            visible: delegateRoot.height > Theme.get.popupItemHeight
-                            
-                            opacity: isExpanded ? 1 : 0
-                            Behavior on opacity { NumberAnimation { duration: 200 } }
-
-                            ColumnLayout {
-                                anchors.fill: parent
-                                anchors.margins: 5
-                                spacing: 2
-
-                                // Connect
-                                Rectangle {
-                                    Layout.fillWidth: true
-                                    Layout.preferredHeight: 35
-                                    color: action1Mouse.containsMouse ? "#665c54" : "transparent"
-                                    radius: 4
-
-                                    Text {
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        anchors.left: parent.left
-                                        anchors.leftMargin: 10
-                                        text: modelData.connected ? "Disconnect" : "Connect"
-                                        color: action1Mouse.containsMouse ? "#ebdbb2" : "#bdae93"
-                                        font.family: Theme.get.fontFamily
-                                    }
-
-                                    MouseArea {
-                                        id: action1Mouse
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: {
-                                            if (modelData.connected) modelData.disconnect();
-                                            else modelData.connect();
-                                            pairedList.expandedAddress = "";
-                                        }
-                                    }
-                                }
-
-                                // Forget
-                                Rectangle {
-                                    Layout.fillWidth: true
-                                    Layout.preferredHeight: 35
-                                    color: action2Mouse.containsMouse ? "#665c54" : "transparent"
-                                    radius: 4
-
-                                    Text {
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        anchors.left: parent.left
-                                        anchors.leftMargin: 10
-                                        text: "Forget Device"
-                                        color: action2Mouse.containsMouse ? "#cc241d" : "#fb4934"
-                                        font.family: Theme.get.fontFamily
-                                    }
-
-                                    MouseArea {
-                                        id: action2Mouse
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: {
-                                            modelData.forget();
-                                            pairedList.expandedAddress = "";
-                                        }
-                                    }
-                                }
-                            }
-                        }
+                    BluetoothRow {
+                        width: list.width
+                        expanded: root.openDevice === modelData && modelData.paired
+                        onOptionsClicked: root.openDevice = expanded ? null : modelData
                     }
                 }
             }
+        }
 
-            // Available
-            RowLayout {
-                Layout.fillWidth: true
-                Layout.leftMargin: 10; Layout.rightMargin: 10
+        // Search
+        RowLayout {
+            Layout.fillWidth: true
+            Layout.leftMargin: 4
+            visible: root.btEnabled
+            spacing: 8
 
-                Text {
-                    text: "Available Devices"
-                    color: "#a89984"
-                    font.family: Theme.get.fontFamily
-                    font.pixelSize: 14
-                    font.weight: 200
-                }
-                Image {
-                    source: Theme.get.icon("emblems/48", "emblem-added")
-                    sourceSize: Qt.size(20, 20)
-                    fillMode: Image.PreserveAspectFit
-                    smooth: true
-                }
-                Item { Layout.fillWidth: true }
-                
-                LoadingCircle {
-                    Layout.preferredWidth: 18; Layout.preferredHeight: 18
-                    Layout.alignment: Qt.AlignVCenter
-                    Layout.rightMargin: 5
-                    visible: root.adapter?.discovering ?? false
-                    running: visible
-                }
-                
-                MouseArea {
-                    Layout.preferredWidth: 24; Layout.preferredHeight: 24
-                    cursorShape: Qt.PointingHandCursor
-                    hoverEnabled: true
-                    onClicked: {
-                        if (root.adapter) {
-                            root.newDevices.forEach(device => device.forget());
-                            root.adapter.discoverable = !root.adapter.discoverable
-                            root.adapter.discoverableTimeout = 30
-                            bredrScanProc.running = true
-                        }
-                    }
-                    Image {
-                        source: Theme.get.icon("emblems/48", "emblem-dropbox-syncing")
-                        sourceSize: Qt.size(24, 24)
-                        fillMode: Image.PreserveAspectFit
-                        smooth: true
-                        opacity: parent.containsMouse ? 1 : 0.5
-                        Behavior on opacity { NumberAnimation { duration: 200 } }
-                    }
-                }
+            LoadingCircle {
+                visible: root.searching
+                running: visible
             }
-
-            ListView {
+            Caption {
                 Layout.fillWidth: true
-                Layout.fillHeight: true
-                clip: true
-                spacing: 2.5
-                model: root.newDevices
-
-                delegate: Rectangle {
-                    required property var modelData
-                    required property int index
-                    width: ListView.view.width
-                    height: Theme.get.popupItemHeight
-                    color: delegateMouse2.containsMouse ? Qt.lighter(Theme.get.popupItemBgOnColor, 1.5) : Theme.get.popupItemBgOnColor
-                    Behavior on color { ColorAnimation { duration: 200 } }
-                    topLeftRadius:     index === 0 ? 15 : 5
-                    topRightRadius:    index === 0 ? 15 : 5
-                    bottomLeftRadius:  index === ListView.view.count - 1 ? 15 : 5
-                    bottomRightRadius: index === ListView.view.count - 1 ? 15 : 5
-
-                    RowLayout {
-                        anchors.fill: parent
-                        anchors.leftMargin: 10; anchors.rightMargin: 10
-                        spacing: 10
-
-                        Image {
-                            source: Theme.get.icon("devices/scalable", modelData.icon || 'bluetooth')
-                            sourceSize: Qt.size(32, 32)
-                            fillMode: Image.PreserveAspectFit
-                            smooth: true
-                            onStatusChanged: {
-                                if (status === Image.Error)
-                                    source = Theme.get.icon("devices/scalable", "bluetooth")
-                            }
-                        }
-
-                        ColumnLayout {
-                            spacing: 0
-                            Layout.alignment: Qt.AlignVCenter
-                            Text {
-                                text: modelData.name || "Unknown Device"
-                                color: "#bdae93"
-                                font.family: Theme.get.fontFamily
-                                font.pixelSize: 16
-                                elide: Text.ElideRight
-                                Layout.maximumWidth: 260
-                            }
-                            Text {
-                                text: modelData.address 
-                                color: "#80a89984"
-                                font.family: Theme.get.fontFamily
-                                font.pixelSize: 12
-                            }
-                        }
-
-                        LoadingCircle {
-                            Layout.preferredWidth: 24; Layout.preferredHeight: 24
-                            Layout.alignment: Qt.AlignVCenter
-                            Layout.rightMargin: 5
-                            visible: modelData.pairing ? true : false
-                            running: visible
-                        }
-
-                        Item { Layout.fillWidth: true }
-                    }
-
-                    MouseArea {
-                        id: delegateMouse2
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            root.adapter.pairableTimeout = 30
-                            root.adapter.pairable = true
-                            modelData.pair()
-                            modelData.trusted = true
-                        }
-                    }
-                }
+                text: root.searching ? "Searching..." : ""
+            }
+            TextButton {
+                text: root.searching ? "Stop" : "Add device"
+                onClicked: root.search(!root.searching)
             }
         }
     }
