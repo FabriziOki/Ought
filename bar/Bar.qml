@@ -52,9 +52,9 @@ Scope {
             visible: true
 
             margins {
-                top: 4
-                left: 6
-                right: 6
+                top: 0
+                left: 0
+                right: 0
             }
 
             IpcHandler {
@@ -77,10 +77,10 @@ Scope {
                 anchors.right: parent.right
                 height: 35
                 gradient: Theme.get.barGradient
-                bottomLeftRadius: 10
-                topRightRadius: 10
-                topLeftRadius: 10
-                bottomRightRadius: popouts.hasCurrent && popouts.isAtRightEdge ? 0 : 10
+                bottomLeftRadius: 0
+                topRightRadius: 0
+                topLeftRadius: 0
+                bottomRightRadius: 0
                 border.width: Theme.get.barBorderWidth
                 border.color: Theme.get.barBorderColor
             }

@@ -283,7 +283,7 @@ RowLayout {
     "󰇛": "pointer-drag-symbolic",
     "": "pdfshuffler",
     "": "keepassxc",
-
+    "": "claude-code",
   }
 }
 
