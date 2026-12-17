@@ -29,8 +29,8 @@ Singleton {
         if (_queue.length > 0) {
             _show(_queue.shift())
         } else {
+            // Keep current, the toast is still closing
             active = false
-            current = null
         }
     }
 

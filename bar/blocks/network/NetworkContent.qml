@@ -31,6 +31,12 @@ Item {
 
     // Stay open while typing
     onOpenModeChanged: wrapper.pinned = openMode === "password"
+    Connections {
+        target: root.wrapper
+        function onPinnedChanged() {
+            if (!root.wrapper.pinned && root.openMode === "password") root.openMode = ""
+        }
+    }
     Component.onDestruction: {
         wrapper.pinned = false
         if (wifiDevice) wifiDevice.scannerEnabled = false

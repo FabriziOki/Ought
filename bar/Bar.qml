@@ -75,30 +75,11 @@ Scope {
                 right: true
             }
 
-            Rectangle {
-                id: highlight
+            BarShape {
                 anchors.top: parent.top
                 anchors.left: parent.left
                 anchors.right: parent.right
-                height: 35
-                gradient: Theme.get.barGradient
-                bottomLeftRadius: 0
-                topRightRadius: 0
-                topLeftRadius: 0
-                bottomRightRadius: 0
-                border.width: Theme.get.barBorderWidth
-                border.color: Theme.get.barBorderColor
-            }
-
-            // Corners follow edge popouts
-            InvertedCorner {
-                anchors.left: parent.left
-                y: 35 + (popouts.isAtLeftEdge ? popouts.height : 0)
-            }
-            InvertedCorner {
-                rightSide: true
-                anchors.right: parent.right
-                y: 35 + (popouts.isAtRightEdge ? popouts.height : 0)
+                popup: popouts
             }
 
             Item {
@@ -171,16 +152,6 @@ Scope {
                 barWidth: bar.width
                 onPinnedChanged: if (!pinned) closeDelay.start()
 
-                x: {
-                    const ideal = currentCenter - implicitWidth / 2
-                    const maxX  = bar.width - implicitWidth 
-                    // Snap to edges
-                    const snap = Theme.get.barCornerRadius + 12
-                    if (ideal <= snap) return 0;
-                    if (ideal >= maxX - snap) return maxX;
-                    
-                    return ideal;
-                }
                 y: 35
                 HoverHandler {
                     id: popoutHover
