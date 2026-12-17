@@ -15,6 +15,17 @@ Singleton {
     barBorderColor: "c0504945"  
     barBorderWidth: 0  
 
+    // Popups
+    accent: "#af3a03"
+    textColor: "#ebdbb2"
+    textMuted: "#a89984"
+    titleSize: 16
+    bodySize: 14
+    captionSize: 12
+    popupPadding: 12
+    popupGap: 8
+    cardRadius: 12
+
     // Icons
     iconTheme: "Gruvbox-Plus-Dark"
 
@@ -65,6 +76,16 @@ Singleton {
 
     // Scale from 12pt
     function scaled(size: real): int { return Math.round(size * barFontSize / 12) }
+
+    property color accent
+    property color textColor
+    property color textMuted
+    property int titleSize
+    property int bodySize
+    property int captionSize
+    property int popupPadding
+    property int popupGap
+    property int cardRadius
 
     property string barBgColor
     property string barBorderColor
