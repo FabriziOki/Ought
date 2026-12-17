@@ -24,24 +24,21 @@ Scope {
             property var modelData
             screen: modelData
 
-            // ── Window setup ─────────────────────────────────────────────────
-            // Full screen height so the Wrapper can render below the bar strip.
-            // Only 35px is exclusive — the rest is transparent + click-through.
+            // Full height so popouts fit
             implicitHeight: screen.height
             color: "transparent"
 
             WlrLayershell.exclusiveZone: 35
 
-            // Input mask: only the bar strip (35px) and the active popup area
-            // are interactive. Everything else passes clicks through.
+            // Clickable areas
             mask: Region {
-                // Bar strip
+                // Bar
                 Region {
                     x: 0; y: 0
                     width: bar.width; height: 35
                     intersection: Intersection.Combine
                 }
-                // Active popup area
+                // Popout
                 Region {
                     x: popouts.x; y: popouts.y
                     width: popouts.implicitWidth; height: popouts.implicitHeight
@@ -69,7 +66,6 @@ Scope {
                 right: true
             }
 
-            // ── Bar strip background ─────────────────────────────────────────
             Rectangle {
                 id: highlight
                 anchors.top: parent.top
@@ -85,7 +81,17 @@ Scope {
                 border.color: Theme.get.barBorderColor
             }
 
-            // ── Bar content ──────────────────────────────────────────────────
+            // Corners follow edge popouts
+            InvertedCorner {
+                anchors.left: parent.left
+                y: 35 + (popouts.isAtLeftEdge ? popouts.height : 0)
+            }
+            InvertedCorner {
+                rightSide: true
+                anchors.right: parent.right
+                y: 35 + (popouts.isAtRightEdge ? popouts.height : 0)
+            }
+
             Item {
                 id: allBlocks
                 anchors.top: parent.top
@@ -93,7 +99,7 @@ Scope {
                 anchors.right: parent.right
                 height: 35
 
-                // Left side
+                // Left
                 RowLayout {
                     id: leftBlocks
                     spacing: 0
@@ -114,7 +120,7 @@ Scope {
                     // Blocks.SystemTray {}
                 }
 
-                // Right side
+                // Right
                 RowLayout {
                     id: rightBlocks
                     spacing: 0
@@ -133,7 +139,6 @@ Scope {
                 }
             }
 
-            // ── Toast: driven by NotificationManager.active ──────────────
             Connections {
                 target: NotificationManager
 
@@ -151,24 +156,21 @@ Scope {
                 }
             }
 
-            // ── Single Wrapper for ALL popouts ───────────────────────────────
-            // Positioned below the bar strip, centered on the hovered block.
             Wrapper {
                 id: popouts
-                barWidth: bar.width  // Pass the width to the wrapper
+                barWidth: bar.width
 
-                // Clamp x so popup never goes off screen edges
                 x: {
                     const ideal = currentCenter - implicitWidth / 2
                     const maxX  = bar.width - implicitWidth 
-                    // SNAPPING LOGIC:
-                    // If we are within 10px of the edge, snap perfectly to the edge
-                    if (ideal <= 10) return 0;
-                    if (ideal >= maxX - 10) return maxX;
+                    // Snap to edges
+                    const snap = Theme.get.barCornerRadius + 12
+                    if (ideal <= snap) return 0;
+                    if (ideal >= maxX - snap) return maxX;
                     
                     return ideal;
                 }
-                y: 35  // just below the bar strip with a small gap
+                y: 35
                 HoverHandler {
                     id: popoutHover
                     onHoveredChanged: {
@@ -181,7 +183,6 @@ Scope {
                 }
             }
 
-            // ── Mouse area over the bar strip only ───────────────────────────
             MouseArea {
                 anchors.top: parent.top
                 anchors.left: parent.left
@@ -194,12 +195,11 @@ Scope {
                 onPositionChanged: event => checkPopout(event.x)
 
                 onExited: {
-                    // Small delay so mouse can travel into the popup without closing
+                    // Time to reach the popout
                     closeDelay.start()
                 }
             }
 
-            // ── Delay before closing (lets mouse travel to popup) ────────────
             Timer {
                 id: closeDelay
                 interval: 100
@@ -210,9 +210,7 @@ Scope {
                 }
             }
 
-            // ── checkPopout: maps x position → block name + center ───────────
             function checkPopout(x: real): void {
-                // Helper: is x within an item's horizontal bounds?
                 function inBlock(item: Item): bool {
                     const left = item.mapToItem(allBlocks, 0, 0).x
                     return x >= left && x <= left + item.width
@@ -249,7 +247,6 @@ Scope {
                     popouts.currentCenter = centerOf(notificationBlock)
                     popouts.hasCurrent    = true
                 } else {
-                    // Not over any popup block — start close delay
                     closeDelay.start()
                 }
             }

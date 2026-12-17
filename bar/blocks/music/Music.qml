@@ -4,53 +4,46 @@ import QtQuick
 import Quickshell.Services.Pipewire
 import Quickshell.Services.Mpris
 import "../../components"
+import "../../../"
 
 BarBlock {
     id: root
     visible: Pipewire.ready
 
-    // ── Player state ──────────────────────────────────────────────────────────
     property PwNode sink: Pipewire.defaultAudioSink
     
-    // 1. Grab the active player (exactly like you do in MusicContent.qml)
     property var activePlayer: {
         const players = Mpris.players.values;
         if (players.length === 0) return null;
 
-        // Helper to check names
         const isSpotify = (p) => p.identity.toLowerCase().includes("spotify");
         const isZen = (p) => p.identity.toLowerCase().includes("zen") || p.identity.toLowerCase().includes("firefox");
 
-        // 1. Is Spotify currently PLAYING? (Top Priority)
+        // Playing: Spotify, Zen, any
         let player = players.find(p => p.playbackState === MprisPlaybackState.Playing && isSpotify(p));
         if (player) return player;
 
-        // 2. Is Zen currently PLAYING?
         player = players.find(p => p.playbackState === MprisPlaybackState.Playing && isZen(p));
         if (player) return player;
 
-        // 3. Is literally ANYTHING else playing? (Don't show a paused Spotify if a video is playing)
         player = players.find(p => p.playbackState === MprisPlaybackState.Playing);
         if (player) return player;
 
-        // 4. Nothing is playing. Fallback to paused players, preferring Spotify, then Zen.
+        // Paused: same order
         player = players.find(p => isSpotify(p));
         if (player) return player;
         
         player = players.find(p => isZen(p));
         if (player) return player;
 
-        // 5. Absolute fallback (e.g., VLC is open and paused)
         return players[0];
     }    
 
-    // 2. Bind the status natively to the playback state
     property bool status: activePlayer?.playbackState === MprisPlaybackState.Playing
     
-    // 3. Grab the player's name and force lowercase so your color checks still work
     property string currentPlayer: (activePlayer?.identity ?? "").toLowerCase()
 
-    // ── Colors ────────────────────────────────────────────────────────────────
+    // Colors
     property string colorZenOut:     "#a0af3a03"
     property string colorZenIn:      "#a0d79921"
     property string colorSpotifyOut: "#79740e"
@@ -58,9 +51,7 @@ BarBlock {
     property string colorIdle:       "#928374"
     property string colorIdleDim:    "#665c54"
 
-    property string iconPath: "/home/oki/.local/share/icons/Gruvbox-Plus-Dark/devices/symbolic/"
 
-    // ── Block content ─────────────────────────────────────────────────────────
     content: Item {
         implicitWidth: 36
         implicitHeight: 36
@@ -113,10 +104,10 @@ BarBlock {
 
         Image{
             anchors.centerIn: parent
-            sourceSize: Qt.size(20, 20)
+            sourceSize: Qt.size(Theme.get.scaled(20), Theme.get.scaled(20))
             fillMode: Image.PreserveAspectFit
             smooth: true
-            source: `file://${root.iconPath}media-cdrom-audio-symbolic.svg`
+            source: Theme.get.icon("devices/symbolic", "media-cdrom-audio-symbolic")
             opacity: {
                 if(root.status || root.activePlayer)
                     return 1  

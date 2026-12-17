@@ -29,7 +29,7 @@ Item {
   BarText {
     id: text
     text: "<div style = 'font-family: Symbols Nerd Font Mono'>%1</div>%2"
-      .arg(" ") // The rest of the string
-      .arg(cpu.percentUsed) // Symbol needs its own font
+      .arg(" ")
+      .arg(cpu.percentUsed)
   }
 }

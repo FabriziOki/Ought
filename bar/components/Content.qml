@@ -13,7 +13,6 @@ Item {
 
     required property Item wrapper
 
-    // Size wraps the active popout + padding
     readonly property Loader currentPopout: content.children
         .find(c => c instanceof Loader && c.name === root.wrapper.currentName) ?? null
 
@@ -24,7 +23,7 @@ Item {
         id: content
         anchors.fill: parent
 
-        // ── Register your popouts here ────────────────────────────────────────
+        // Popouts
         Popout {
             name: "toast"
             sourceComponent: Component { Notification.ToastContent { wrapper: root.wrapper } }
@@ -61,7 +60,6 @@ Item {
         }
     }
 
-    // ── Reusable Popout component ─────────────────────────────────────────────
     component Popout: Loader {
         id: popout
 

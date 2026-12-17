@@ -9,15 +9,9 @@ import "../../../"
 Item {
     id: root
 
-    // ── Required by Content.qml ───────────────────────────────────────────────
     required property Item wrapper
 
-    // ── Icon paths ────────────────────────────────────────────────────────────
-    property string iconPath:  "/home/oki/.local/share/icons/Gruvbox-Plus-Dark/panel/22/"
-    property string iconPath2: "/home/oki/.local/share/icons/Gruvbox-Plus-Dark/status/48/"
-    property string iconPath3: "/home/oki/.local/share/icons/Gruvbox-Plus-Dark/emblems/48/"
-
-    // ── Ethernet — native WiredDevice ─────────────────────────────────────────
+    // Ethernet
     property var wiredDevice: Networking.devices.values.find(d => d.type === DeviceType.Wired) ?? null
     readonly property string wiredInterface: wiredDevice?.name ?? ""
     readonly property string wiredStatus: {
@@ -26,7 +20,7 @@ Item {
         return "disconnected"
     }
 
-    // ── Wifi — native API ─────────────────────────────────────────────────────
+    // Wi-Fi
     property var wifiDevice: {
         const devices = Networking.devices.values
         return devices.find(d => d.type === DeviceType.Wifi) ?? null
@@ -37,7 +31,6 @@ Item {
         return nets.find(n => n.connected) ?? null
     }
 
-    // Null-guarded connection status
     readonly property string connectionStatus: {
         if (!wifiDevice) return "unavailable"
         const s = wifiDevice.state
@@ -53,7 +46,6 @@ Item {
     property bool isWifiConnected: wifiDevice?.state === ConnectionState.Connected
     property bool wifiEnabled: Networking.wifiEnabled
 
-    // ── Available networks — at root so onAvailableNetworksChanged fires ─────
     property var availableNetworks: {
         const nets = wifiDevice?.networks?.values ?? []
         return nets
@@ -61,7 +53,7 @@ Item {
             .sort((a, b) => b.signalStrength - a.signalStrength)
     }
 
-    // ── Scan state ────────────────────────────────────────────────────────────
+    // Scan
     property bool scanning: false
 
     function triggerScan() {
@@ -77,7 +69,6 @@ Item {
         onTriggered: root.scanning = false
     }
 
-    // Stop early if results arrive before timeout
     onAvailableNetworksChanged: {
         if (availableNetworks.length > 0) {
             root.scanning = false
@@ -85,20 +76,17 @@ Item {
         }
     }
 
-    // Auto-scan when popup opens
     onVisibleChanged: if (visible) root.triggerScan()
 
-    // ── Size ──────────────────────────────────────────────────────────────────
     implicitWidth:  320
     implicitHeight: 400
 
-    // ── UI ────────────────────────────────────────────────────────────────────
     ColumnLayout {
         anchors.fill: parent
         anchors.margins: 10
         spacing: 0
 
-        // ── Ethernet row ──────────────────────────────────────────────────────
+        // Ethernet
         Rectangle {
             Layout.fillWidth: true
             Layout.preferredHeight: Theme.get.popupItemHeight * 1.125
@@ -112,8 +100,8 @@ Item {
 
                 Image {
                     source: root.wiredStatus === "connected"
-                        ? `file://${root.iconPath2}nm-device-wired.svg`
-                        : `file://${root.iconPath2}network-offline.svg`
+                        ? Theme.get.icon("status/48", "nm-device-wired")
+                        : Theme.get.icon("status/48", "network-offline")
                     sourceSize: Qt.size(42, 42)
                     fillMode: Image.PreserveAspectFit
                     smooth: true
@@ -126,7 +114,7 @@ Item {
                     Layout.alignment: Qt.AlignVCenter
                     spacing: -10
 
-                    // ── Top Row: "Ethernet" + Status ──
+                    // Status
                     RowLayout {
                         Layout.alignment: Qt.AlignVCenter
                         spacing: 10
@@ -135,7 +123,7 @@ Item {
                             text: "Ethernet"
                             color: root.wiredStatus === "connected" ? "#bdae93" : "#80bdae93"
                             Behavior on color { ColorAnimation { duration: 200; easing.type: Easing.InOutBounce } }
-                            font.family: "JetBrainsMono Nerd Font"
+                            font.family: Theme.get.fontFamily
                             font.pixelSize: 22
                             font.weight: root.wiredStatus === "connected" ? 600 : 200
                             Behavior on font.weight { NumberAnimation { duration: 200; easing.type: Easing.InOutBounce } }
@@ -154,7 +142,7 @@ Item {
                                 text: ""
                                 color: root.wiredStatus === "connected" ? "#79740e" : "#80bdae93"
                                 Behavior on color { ColorAnimation { duration: 200; easing.type: Easing.InOutBounce } }
-                                font.family: "JetBrainsMono Nerd Font"
+                                font.family: Theme.get.fontFamily
                                 font.pixelSize: 10
                                 font.weight: root.wiredStatus === "connected" ? 600 : 200
                                 Behavior on font.weight { NumberAnimation { duration: 200; easing.type: Easing.InOutBounce } }
@@ -168,14 +156,14 @@ Item {
                                 }
                                 color: root.wiredStatus === "connected" ? "#79740e" : "#80bdae93"
                                 Behavior on color { ColorAnimation { duration: 200; easing.type: Easing.InOutBounce } }
-                                font.family: "JetBrainsMono Nerd Font"
+                                font.family: Theme.get.fontFamily
                                 font.pixelSize: 18
                                 font.weight: 200
                             }
                         }
                     }
 
-                    // ── Bottom Row: Interface Details ──
+                    // Interface
                     RowLayout {
                         opacity: root.wiredStatus === "disconnected" ? 0 : 1
 
@@ -194,7 +182,7 @@ Item {
                             text: "󱎔"
                             color: root.wiredStatus === "connected" ? "#928374" : "#80bdae93"
                             Behavior on color { ColorAnimation { duration: 200; easing.type: Easing.InOutBounce } }
-                            font.family: "JetBrainsMono Nerd Font"
+                            font.family: Theme.get.fontFamily
                             font.pixelSize: 24
                         }
 
@@ -202,7 +190,7 @@ Item {
                             text: root.wiredInterface
                             color: root.wiredStatus === "connected" ? "#928374" : "#80bdae93"
                             Behavior on color { ColorAnimation { duration: 200; easing.type: Easing.InOutBounce } }
-                            font.family: "JetBrainsMono Nerd Font"
+                            font.family: Theme.get.fontFamily
                             font.pixelSize: 18
                         }
                     }
@@ -212,7 +200,7 @@ Item {
 
         Item { Layout.margins: 2.5 }
 
-        // ── Wi-Fi toggle row ──────────────────────────────────────────────────
+        // Wi-Fi toggle
         Rectangle {
             Layout.fillWidth: true
             Layout.preferredHeight: Theme.get.popupItemHeight
@@ -227,8 +215,8 @@ Item {
 
                 Image {
                     source: root.connectionStatus === "connected"
-                        ? `file://${root.iconPath2}notification-network-wireless.svg`
-                        : `file://${root.iconPath2}notification-network-wireless-disconnected.svg`
+                        ? Theme.get.icon("status/48", "notification-network-wireless")
+                        : Theme.get.icon("status/48", "notification-network-wireless-disconnected")
                     sourceSize: Qt.size(36, 36)
                     fillMode: Image.PreserveAspectFit
                     smooth: true
@@ -241,7 +229,7 @@ Item {
                 Text {
                     text: "Wi-Fi"
                     color: root.connectionStatus === "connected" ? "#bdae93" : "#80bdae93"
-                    font.family: "JetBrainsMono Nerd Font"
+                    font.family: Theme.get.fontFamily
                     font.pixelSize: 22
                     font.weight: root.connectionStatus === "connected" ? 600 : 200
                 }
@@ -266,7 +254,7 @@ Item {
 
         Item { Layout.margins: 2.5 }
 
-        // ── Active connection row ─────────────────────────────────────────────
+        // Current network
         Rectangle {
             Layout.fillWidth: true
             Layout.preferredHeight: Theme.get.popupItemHeight
@@ -283,16 +271,16 @@ Item {
                 Image {
                     source: {
                         if (root.connectionStatus === "connected") {
-                            if (root.signalStrength >= 81) return `file://${root.iconPath}network-wireless-100.svg`
-                            if (root.signalStrength >= 61) return `file://${root.iconPath}network-wireless-80.svg`
-                            if (root.signalStrength >= 41) return `file://${root.iconPath}network-wireless-60.svg`
-                            if (root.signalStrength >= 21) return `file://${root.iconPath}network-wireless-40.svg`
-                            if (root.signalStrength >= 5)  return `file://${root.iconPath}network-wireless-20.svg`
-                            return `file://${root.iconPath}network-wireless-00.svg`
+                            if (root.signalStrength >= 81) return Theme.get.icon("panel/22", "network-wireless-100")
+                            if (root.signalStrength >= 61) return Theme.get.icon("panel/22", "network-wireless-80")
+                            if (root.signalStrength >= 41) return Theme.get.icon("panel/22", "network-wireless-60")
+                            if (root.signalStrength >= 21) return Theme.get.icon("panel/22", "network-wireless-40")
+                            if (root.signalStrength >= 5)  return Theme.get.icon("panel/22", "network-wireless-20")
+                            return Theme.get.icon("panel/22", "network-wireless-0")
                         }
                         if (root.connectionStatus === "unavailable")
-                            return `file://${root.iconPath}network-wireless-offline.svg`
-                        return `file://${root.iconPath}network-wireless-acquiring.svg`
+                            return Theme.get.icon("panel/22", "network-wireless-offline")
+                        return Theme.get.icon("panel/22", "network-wireless-acquiring")
                     }
                     sourceSize: Qt.size(36, 36)
                     fillMode: Image.PreserveAspectFit
@@ -311,7 +299,7 @@ Item {
                             return "Unavailable"
                         }
                         color: root.connectionStatus === "connected" ? "#bdae93" : "#80bdae93"
-                        font.family: "JetBrainsMono Nerd Font"
+                        font.family: Theme.get.fontFamily
                         font.pixelSize: 20
                         font.weight: root.connectionStatus === "connected" ? 400 : 200
                     }
@@ -319,7 +307,7 @@ Item {
                     Text {
                         text: root.connectionStatus === "connected" ? WifiSecurityType.toString(root.currentWifiNetwork?.security) : ""
                         color: "#80a89984"
-                        font.family: "JetBrainsMono Nerd Font"
+                        font.family: Theme.get.fontFamily
                         font.pixelSize: 12
                         font.weight: 200
                     }
@@ -327,7 +315,7 @@ Item {
                 Item { Layout.fillWidth: true }
 
                 Image {
-                    source: `file://${root.iconPath3}emblem-locked.svg`
+                    source: Theme.get.icon("emblems/48", "emblem-locked")
                     sourceSize: Qt.size(28, 28)
                     fillMode: Image.PreserveAspectFit
                     smooth: true
@@ -336,7 +324,7 @@ Item {
                 }
 
                 Image {
-                    source: `file://${root.iconPath3}blueman-trusted-emblem.svg`
+                    source: Theme.get.icon("emblems/48", "blueman-trusted-emblem")
                     sourceSize: Qt.size(28, 28)
                     fillMode: Image.PreserveAspectFit
                     smooth: true
@@ -348,7 +336,7 @@ Item {
 
         Item { Layout.margins: 2.5 }
 
-        // ── Network list header ───────────────────────────────────────────────
+        // List header
         RowLayout {
             Layout.fillWidth: true
             Layout.leftMargin: 10; Layout.rightMargin: 10
@@ -357,7 +345,7 @@ Item {
             Text {
                 text: "Available Networks"
                 color: "#a0a89984"
-                font.family: "JetBrainsMono Nerd Font"
+                font.family: Theme.get.fontFamily
                 font.pixelSize: 14
                 font.weight: 200
             }
@@ -370,7 +358,7 @@ Item {
                 hoverEnabled: true
                 onClicked: root.triggerScan()
                 Image {
-                    source: `file://${root.iconPath3}emblem-dropbox-syncing.svg`
+                    source: Theme.get.icon("emblems/48", "emblem-dropbox-syncing")
                     sourceSize: Qt.size(24, 24)
                     fillMode: Image.PreserveAspectFit
                     smooth: true
@@ -380,23 +368,23 @@ Item {
             }
         }
 
-        // ── Network list ──────────────────────────────────────────────────────
+        // Network list
         Item {
             id: networkListArea
             Layout.fillWidth: true
             Layout.fillHeight: true
 
-            // Wi-Fi radio off
+            // Wi-Fi off
             Text {
                 anchors.centerIn: parent
                 text: "Wi-Fi is turned off"
                 color: "#80a89984"
-                font.family: "JetBrainsMono Nerd Font"
+                font.family: Theme.get.fontFamily
                 font.pixelSize: 16
                 visible: !root.wifiEnabled
             }
 
-            // Scanning — uses native scannerEnabled
+            // Scanning
             RowLayout {
                 anchors.centerIn: parent
                 spacing: 10
@@ -407,7 +395,7 @@ Item {
                 Text {
                     text: "Scanning..."
                     color: "#80a89984"
-                    font.family: "JetBrainsMono Nerd Font"
+                    font.family: Theme.get.fontFamily
                     font.pixelSize: 22
                 }
             }
@@ -426,8 +414,6 @@ Item {
                     required property var modelData
                     required property int index
 
-                    // Hoist here so children can reference by id — avoids
-                    // fragile parent.parent chains with pragma ComponentBehavior: Bound
                     readonly property int  sig:       Math.round((modelData.signalStrength ?? 0) * 100)
                     readonly property bool isSecured: (modelData.security ?? WifiSecurityType.Open) !== WifiSecurityType.Open
 
@@ -452,12 +438,12 @@ Item {
                         Image {
                             source: {
                                 const s = netItem.sig
-                                if (s >= 81) return `file://${root.iconPath}network-wireless-100.svg`
-                                if (s >= 61) return `file://${root.iconPath}network-wireless-80.svg`
-                                if (s >= 41) return `file://${root.iconPath}network-wireless-60.svg`
-                                if (s >= 21) return `file://${root.iconPath}network-wireless-40.svg`
-                                if (s >= 5)  return `file://${root.iconPath}network-wireless-20.svg`
-                                return `file://${root.iconPath}network-wireless-00.svg`
+                                if (s >= 81) return Theme.get.icon("panel/22", "network-wireless-100")
+                                if (s >= 61) return Theme.get.icon("panel/22", "network-wireless-80")
+                                if (s >= 41) return Theme.get.icon("panel/22", "network-wireless-60")
+                                if (s >= 21) return Theme.get.icon("panel/22", "network-wireless-40")
+                                if (s >= 5)  return Theme.get.icon("panel/22", "network-wireless-20")
+                                return Theme.get.icon("panel/22", "network-wireless-0")
                             }
                             sourceSize: Qt.size(32, 32)
                             fillMode: Image.PreserveAspectFit
@@ -473,13 +459,13 @@ Item {
                             Text {
                                 text: netItem.modelData.name
                                 color: "#bdae93"
-                                font.family: "JetBrainsMono Nerd Font"
+                                font.family: Theme.get.fontFamily
                                 font.pixelSize: 16
                             }
                             Text {
                                 text: netItem.isSecured ? WifiSecurityType.toString(netItem.modelData.security) : "Open"
                                 color: "#80a89984"
-                                font.family: "JetBrainsMono Nerd Font"
+                                font.family: Theme.get.fontFamily
                                 font.pixelSize: 12
                                 font.weight: 200
                             }
@@ -489,8 +475,8 @@ Item {
 
                         Image {
                             source: netItem.isSecured
-                                ? `file://${root.iconPath3}emblem-locked.svg`
-                                : `file://${root.iconPath3}emblem-unlocked.svg`
+                                ? Theme.get.icon("emblems/48", "emblem-locked")
+                                : Theme.get.icon("emblems/48", "emblem-unlocked")
                             sourceSize: Qt.size(28, 28)
                             fillMode: Image.PreserveAspectFit
                             smooth: true

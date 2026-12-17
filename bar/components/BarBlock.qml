@@ -6,7 +6,6 @@ Rectangle {
   property int leftPadding: 5
   property int rightPadding: 5
 
-  // 2. Use the properties to calculate the width
   Layout.preferredWidth: contentContainer.implicitWidth + leftPadding + rightPadding
   Layout.preferredHeight: 30
   Layout.alignment: Qt.AlignVCenter
@@ -23,7 +22,6 @@ Rectangle {
 
   property string hoveredBgColor: "#1b1918"
 
-  // Background color
   color: {
     if (mouseArea.containsMouse)
       return hoveredBgColor;
@@ -47,7 +45,6 @@ Rectangle {
   }
 
   Item {
-    // Contents of the bar block
     id: contentContainer
     implicitWidth:  content.implicitWidth
     implicitHeight: content.implicitHeight

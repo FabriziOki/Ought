@@ -4,15 +4,14 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell.Services.Pipewire
 import "../../components"
+import "../../../"
 
 BarBlock {
   id: root
   visible: Pipewire.ready
 
   property PwNode sink: Pipewire.defaultAudioSink
-  property string iconPath: "/home/oki/.local/share/icons/Gruvbox-Plus-Dark/panel/24/"
-  property string iconPath2: "/home/oki/.local/share/icons/Gruvbox-Plus-Dark/actions/24/"
-  // sink is null until PipeWire finishes connecting
+  // null at startup
   property int volume: Math.round((sink?.audio?.volume ?? 0) * 100)
   property bool muted: sink?.audio?.muted ?? false
   property string level: {
@@ -27,8 +26,8 @@ BarBlock {
     anchors.verticalCenter: parent.verticalCenter
 
     Item {
-        Layout.preferredWidth: 26
-        Layout.preferredHeight: 26
+        Layout.preferredWidth: Theme.get.scaled(26)
+        Layout.preferredHeight: Theme.get.scaled(26)
         Layout.alignment: Qt.AlignCenter
 
         Repeater {
@@ -36,7 +35,7 @@ BarBlock {
             Image {
                 required property string modelData
                 anchors.fill: parent
-                source: `file://${root.iconPath}audio-volume-${modelData}.svg`
+                source: Theme.get.icon("panel/24", `audio-volume-${modelData}`)
                 opacity: root.level === modelData ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: 250; easing.type: Easing.InOutQuad } }
                 fillMode: Image.PreserveAspectFit

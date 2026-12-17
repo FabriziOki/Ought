@@ -4,7 +4,6 @@ import Quickshell
 import QtQuick
 
 Singleton {
-  // Native clock: ticks exactly on minute boundaries, no `date` process every second
   SystemClock {
     id: clock
     precision: SystemClock.Minutes

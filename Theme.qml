@@ -5,13 +5,22 @@ import Quickshell
 
 Singleton {
   
-  // 1. We type 'get' as our new custom component (GruvboxThemeSettings) instead of a generic 'Item'
   property GruvboxThemeSettings get: GruvboxThemeSettings {
     
-    // Assign all your values here just like before!
+    fontFamily: "JetBrainsMono Nerd Font"
+    barFontSize: 11       
+    barSymbolRatio: 1.0   
+
     barBgColor: "transparent"  
     barBorderColor: "c0504945"  
     barBorderWidth: 0  
+
+    // Icons
+    iconTheme: "Gruvbox-Plus-Dark"
+
+    // rounding * power / 2 + gaps_out
+    barCornerRadius: 28
+    barCornerPower: 4
 
     buttonBorderColor: "#504238"  
     buttonBorderColorIN: "transparent"  
@@ -49,11 +58,25 @@ Singleton {
     }
   }
 
-  // 2. THE BLUEPRINT: This explicitly tells qmllint that these properties legally exist
   component GruvboxThemeSettings: Item {
+    property string fontFamily
+    property int barFontSize
+    property real barSymbolRatio
+
+    // Scale from 12pt
+    function scaled(size: real): int { return Math.round(size * barFontSize / 12) }
+
     property string barBgColor
     property string barBorderColor
     property int barBorderWidth
+    property string iconTheme
+    readonly property string iconRoot: `file://${Quickshell.env("HOME")}/.local/share/icons/${iconTheme}`
+
+    function icon(category: string, name: string): string {
+      return `${iconRoot}/${category}/${name}.svg`
+    }
+    property real barCornerRadius
+    property real barCornerPower
     property string buttonBorderColor
     property string buttonBorderColorIN
     property bool buttonBorderShadow

@@ -7,7 +7,7 @@ import QtQuick
 Singleton {
     id: root
 
-    // Current conditions
+    // Current
     property real tempC: 0
     property real feelsLikeC: 0
     property int humidity: 0
@@ -15,10 +15,10 @@ Singleton {
     property real windspeed: 0
     property int weatherCode: 0
 
-    // Today's hourly rain probability (24 values)
+    // Rain chance, 24h
     property var hourlyRainProb: []
 
-    // 3-day forecast
+    // 3 days
     property var dailyMax: []
     property var dailyMin: []
     property var dailyCode: []
@@ -27,18 +27,18 @@ Singleton {
     property var dailySunrise: []
     property var dailySunset: []
 
-    // Human-readable description from WMO weather code
+    // WMO codes
     function descFromCode(code) {
-        if (code === 0)            return "stock_weather-sunny.svg"         // Clear      
-        if (code <= 2)             return "stock_weather-few-clouds.svg" // Partly Cloud     
-        if (code === 3)            return "stock_weather-cloudy.svg"      // Overcast
-        if (code <= 48)            return "stock_weather-fog.svg"         // Foggy
-        if (code <= 57)            return "stock_weather-showers.svg"       // Drizzle 
-        if (code <= 67)            return "weather-showers-scattered.svg"          // Rain
-        if (code <= 77)            return "stock_weather-snow.svg"          // Snow
-        if (code <= 82)            return "weather-freezing-rain.svg"       // Showers     
-        if (code <= 99)            return "stock_weather-storm.svg"  // Thunderstorm 
-        return "weather-none-available.svg"
+        if (code === 0)            return "stock_weather-sunny"  // Clear
+        if (code <= 2)             return "stock_weather-few-clouds"  // Partly cloudy
+        if (code === 3)            return "stock_weather-cloudy"  // Overcast
+        if (code <= 48)            return "stock_weather-fog"  // Fog
+        if (code <= 57)            return "stock_weather-showers"  // Drizzle
+        if (code <= 67)            return "weather-showers-scattered"  // Rain
+        if (code <= 77)            return "stock_weather-snow"  // Snow
+        if (code <= 82)            return "weather-freezing-rain"  // Showers
+        if (code <= 99)            return "stock_weather-storm"  // Storm
+        return "weather-none-available"
     }
 
     Component.onCompleted: weather.running = true
@@ -68,7 +68,6 @@ Singleton {
             try {
                 const w = JSON.parse(weather.buffer)
 
-                // Current conditions
                 const c = w.current
                 root.tempC      = c.temperature_2m
                 root.feelsLikeC = c.apparent_temperature
@@ -77,10 +76,8 @@ Singleton {
                 root.windspeed  = c.windspeed_10m
                 root.weatherCode = c.weathercode
 
-                // Hourly rain probability — slice only today's 24 hours
                 root.hourlyRainProb = w.hourly.precipitation_probability.slice(0, 24)
 
-                // 3-day daily forecast
                 root.dailyMax     = w.daily.temperature_2m_max
                 root.dailyMin     = w.daily.temperature_2m_min
                 root.dailyCode    = w.daily.weathercode
@@ -98,7 +95,7 @@ Singleton {
     }
 
     Timer {
-        interval: 2700000  // 45 minutes
+        interval: 2700000  // 45 min
         running: true
         repeat: true
         onTriggered: weather.running = true

@@ -6,23 +6,20 @@ import "../components"
 Item {
     id: root
 
-    // ── Public API (set by Bar.qml) ───────────────────────────────────────────
+    // Set by Bar.qml
     property string currentName: ""
-    property real currentCenter: 0   // X center of the hovered block in bar coords
+    property real currentCenter: 0
     property bool hasCurrent: false
 
-    // ── Derived ───────────────────────────────────────────────────────────────
-    // Add this property
     property real _lastWidth: 0
     
-    // Replace nonAnimWidth
     readonly property real nonAnimWidth: {
         if (hasCurrent) {
             const w = content.item?.implicitWidth ?? 0
             if (w > 0) _lastWidth = w
             return w
         }
-        return _lastWidth  // hold last width while height closes
+        return _lastWidth  // Keep width while closing
     }
 
     readonly property real nonAnimHeight: hasCurrent ? (content.item?.implicitHeight ?? 0) : 0
@@ -31,11 +28,10 @@ Item {
     readonly property bool isAtLeftEdge: x === 0
     readonly property bool isAtRightEdge: barWidth > 0 && x >= (barWidth - implicitWidth - 1)
 
-    // ── Animation Variables ────────────────────────────────────────────────
+    // Animation
     readonly property var easingType: Easing.OutExpo
     readonly property int animationDuration: 500
 
-    // ── Size morphs to content ────────────────────────────────────────────────
     implicitWidth:  nonAnimWidth
     implicitHeight: nonAnimHeight
 
@@ -52,13 +48,11 @@ Item {
         opacity: root.hasCurrent ? 1 : 0.2
         Behavior on opacity { NumberAnimation { duration: root.animationDuration / 2 ; easing.type: root.easingType } }
     }
-    // ── Item for Clipping Content ────────────────────────────────────────────────────────
     Item {
         id: clipBox
         anchors.fill: parent
         clip: true
     
-        // ── Content loader ────────────────────────────────────────────────────────
         Loader {
             id: content
 

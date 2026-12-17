@@ -12,15 +12,9 @@ Item {
 
     required property Item wrapper
 
-    // ── Local state ───────────────────────────────────────────────────────────
-    property string iconPath:  "/home/oki/.local/share/icons/Gruvbox-Plus-Dark/panel/24/"
-    property string iconPath2: "/home/oki/.local/share/icons/Gruvbox-Plus-Dark/devices/scalable/"
-    property string iconPath3: "/home/oki/.local/share/icons/Gruvbox-Plus-Dark/emblems/48/"
-
     property var adapter: Bluetooth.defaultAdapter
     property bool btStatus: adapter?.state ?? false
 
-    // Natively filter paired vs available devices directly from Quickshell!
     property var pairedDevices: {
         if (!adapter) return [];
         return adapter.devices.values.filter(d => d.paired);
@@ -31,10 +25,9 @@ Item {
         return adapter.devices.values.filter(d => !d.paired);
     }
 
-    // ── Processes ─────────────────────────────────────────────────────────────
     Process {
         id: bredrScanProc
-        // Force the adapter into Classic Bluetooth mode to grab names and icons
+        // Classic scan, gets names and icons
         command: ["bluetoothctl", "--timeout", "20", "scan", "bredr"]
     }
 
@@ -42,20 +35,18 @@ Item {
         id: manualPairProc
         property string targetMac: ""
         
-        // Chain the commands: trust -> pair -> connect
         command: ["sh", "-c", `bluetoothctl trust ${targetMac} && bluetoothctl pair ${targetMac} && bluetoothctl connect ${targetMac}`]
     }
 
     implicitWidth:  300
     implicitHeight: 350
 
-    // ── UI ────────────────────────────────────────────────────────────────────
     ColumnLayout {
         anchors.fill: parent
         anchors.margins: 10
         spacing: 5
 
-        // ── Header toggle row ─────────────────────────────────────────────────
+        // Header
         Rectangle {
             Layout.fillWidth: true
             Layout.preferredHeight: Theme.get.popupItemHeight
@@ -69,7 +60,7 @@ Item {
                 anchors.rightMargin: 10
 
                 Image {
-                    source: `file://${root.iconPath2}bluetooth.svg`
+                    source: Theme.get.icon("devices/scalable", "bluetooth")
                     sourceSize: Qt.size(32, 32)
                     fillMode: Image.PreserveAspectFit
                     smooth: true
@@ -82,7 +73,7 @@ Item {
                 Text {
                     text: "Bluetooth"
                     color: root.btStatus ? "#bdae93" : "#80bdae93"
-                    font.family: "JetBrainsMono Nerd Font"
+                    font.family: Theme.get.fontFamily
                     font.pixelSize: 20
                     font.weight: root.btStatus ? 600 : 200
                 }
@@ -92,7 +83,6 @@ Item {
                 ToggleSwitch {
                     id: blueToggle
                     checked: root.btStatus
-                    // Instantly toggles the native adapter power!
                     onToggled: newState => {
                         if (root.adapter) root.adapter.enabled = newState;
                     }
@@ -100,7 +90,7 @@ Item {
             }
         }
 
-        // ── Off state ─────────────────────────────────────────────────────────
+        // Off
         Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
@@ -110,19 +100,19 @@ Item {
                 anchors.centerIn: parent
                 text: "Bluetooth is turned off"
                 color: "#80a89984"
-                font.family: "JetBrainsMono Nerd Font"
+                font.family: Theme.get.fontFamily
                 font.pixelSize: 16
             }
         }
 
-        // ── On state ──────────────────────────────────────────────────────────
+        // On
         ColumnLayout {
             Layout.fillWidth: true
             Layout.fillHeight: true
             visible: root.btStatus
             spacing: 5
 
-            // Paired devices header
+            // Paired
             RowLayout {
                 Layout.fillWidth: true
                 Layout.leftMargin: 10; Layout.rightMargin: 10
@@ -130,12 +120,12 @@ Item {
                 Text {
                     text: "Trusted Devices"
                     color: "#a89984"
-                    font.family: "JetBrainsMono Nerd Font"
+                    font.family: Theme.get.fontFamily
                     font.pixelSize: 14
                     font.weight: 200
                 }
                 Image {
-                    source: `file://${root.iconPath3}blueman-paired-emblem.svg`
+                    source: Theme.get.icon("emblems/48", "blueman-paired-emblem")
                     sourceSize: Qt.size(20, 20)
                     fillMode: Image.PreserveAspectFit
                     smooth: true
@@ -162,7 +152,7 @@ Item {
                     height: Theme.get.popupItemHeight + (isExpanded ? dropdownMenu.implicitHeight : 0)
                     Behavior on height { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
 
-                    clip: true // Prevents the dropdown content from spilling out while animating
+                    clip: true
 
                     color: (delegateMouse.containsMouse || isExpanded) ? Qt.lighter(Theme.get.popupItemBgOnColor, 1.2) : Theme.get.popupItemBgOnColor
                     Behavior on color { ColorAnimation { duration: 150 } }
@@ -185,13 +175,13 @@ Item {
                                 spacing: 10
 
                                 Image {
-                                    source: `file://${root.iconPath2}${delegateRoot.modelData.icon || 'bluetooth'}.svg`
+                                    source: Theme.get.icon("devices/scalable", delegateRoot.modelData.icon || 'bluetooth')
                                     sourceSize: Qt.size(32, 32)
                                     fillMode: Image.PreserveAspectFit
                                     smooth: true
                                     onStatusChanged: {
                                         if (status === Image.Error)
-                                            source = `file://${root.iconPath2}bluetooth.svg`
+                                            source = Theme.get.icon("devices/scalable", "bluetooth")
                                     }
                                 }
 
@@ -202,7 +192,7 @@ Item {
                                     Text {
                                         text: delegateRoot.modelData.name || "Unknown Device"
                                         color: "#bdae93"
-                                        font.family: "JetBrainsMono Nerd Font"
+                                        font.family: Theme.get.fontFamily
                                         font.pixelSize: 16
                                         elide: Text.ElideRight
                                         Layout.maximumWidth: 260
@@ -213,7 +203,7 @@ Item {
                                         Text {
                                             text: modelData.address 
                                             color: "#80a89984"
-                                            font.family: "JetBrainsMono Nerd Font"
+                                            font.family: Theme.get.fontFamily
                                             font.pixelSize: 12
                                         }
                                         RowLayout {
@@ -222,7 +212,7 @@ Item {
                                             Text {
                                                 text: delegateRoot.modelData.batteryAvailable ? "󰥉" : ""
                                                 color: "#bdae93"
-                                                font.family: "JetBrainsMono Nerd Font"
+                                                font.family: Theme.get.fontFamily
                                                 font.pixelSize: 16
                                             }
                                             Text {
@@ -230,7 +220,7 @@ Item {
                                                     ? Math.round(delegateRoot.modelData.battery * 100) + "%"
                                                     : ""
                                                 color: "#bdae93"
-                                                font.family: "JetBrainsMono Nerd Font"
+                                                font.family: Theme.get.fontFamily
                                                 font.pixelSize: 14
                                             }
                                         }
@@ -245,7 +235,7 @@ Item {
                                 }
 
                                 Image {
-                                    source: `file://${root.iconPath3}checkmark.svg`
+                                    source: Theme.get.icon("emblems/48", "checkmark")
                                     sourceSize: Qt.size(24, 24)
                                     fillMode: Image.PreserveAspectFit
                                     smooth: true
@@ -258,7 +248,6 @@ Item {
 
                     
 
-                            // The Click Handler
                             MouseArea {
                                 id: delegateMouse
                                 anchors.fill: parent
@@ -271,23 +260,22 @@ Item {
                                         if (modelData.connected) modelData.disconnect();
                                         else modelData.connect();
                                     } else if (mouse.button === Qt.RightButton) {
-                                        // TOGGLE THE ACCORDION!
                                         if (pairedList.expandedAddress === modelData.address) {
-                                            pairedList.expandedAddress = ""; // Close it if it's already open
+                                            pairedList.expandedAddress = "";
                                         } else {
-                                            pairedList.expandedAddress = modelData.address; // Open this one
+                                            pairedList.expandedAddress = modelData.address;
                                         }
                                     }
                                 }
                             }
                         }
 
-                        // ── Bottom Row: The Inline Dropdown Menu ──────────────────────
+                        // Dropdown
                         Item {
                             id: dropdownMenu
                             Layout.fillWidth: true
-                            implicitHeight: 80 // Total height of the buttons inside (40 + 40)
-                            visible: delegateRoot.height > Theme.get.popupItemHeight // Render optimization
+                            implicitHeight: 80
+                            visible: delegateRoot.height > Theme.get.popupItemHeight
                             
                             opacity: isExpanded ? 1 : 0
                             Behavior on opacity { NumberAnimation { duration: 200 } }
@@ -297,7 +285,7 @@ Item {
                                 anchors.margins: 5
                                 spacing: 2
 
-                                // Connect / Disconnect Action
+                                // Connect
                                 Rectangle {
                                     Layout.fillWidth: true
                                     Layout.preferredHeight: 35
@@ -310,7 +298,7 @@ Item {
                                         anchors.leftMargin: 10
                                         text: modelData.connected ? "Disconnect" : "Connect"
                                         color: action1Mouse.containsMouse ? "#ebdbb2" : "#bdae93"
-                                        font.family: "JetBrainsMono Nerd Font"
+                                        font.family: Theme.get.fontFamily
                                     }
 
                                     MouseArea {
@@ -321,12 +309,12 @@ Item {
                                         onClicked: {
                                             if (modelData.connected) modelData.disconnect();
                                             else modelData.connect();
-                                            pairedList.expandedAddress = ""; // Auto-close menu after action
+                                            pairedList.expandedAddress = "";
                                         }
                                     }
                                 }
 
-                                // Forget Device Action
+                                // Forget
                                 Rectangle {
                                     Layout.fillWidth: true
                                     Layout.preferredHeight: 35
@@ -338,8 +326,8 @@ Item {
                                         anchors.left: parent.left
                                         anchors.leftMargin: 10
                                         text: "Forget Device"
-                                        color: action2Mouse.containsMouse ? "#cc241d" : "#fb4934" // Red for danger
-                                        font.family: "JetBrainsMono Nerd Font"
+                                        color: action2Mouse.containsMouse ? "#cc241d" : "#fb4934"
+                                        font.family: Theme.get.fontFamily
                                     }
 
                                     MouseArea {
@@ -349,7 +337,7 @@ Item {
                                         cursorShape: Qt.PointingHandCursor
                                         onClicked: {
                                             modelData.forget();
-                                            pairedList.expandedAddress = ""; // Auto-close menu
+                                            pairedList.expandedAddress = "";
                                         }
                                     }
                                 }
@@ -359,7 +347,7 @@ Item {
                 }
             }
 
-            // Available devices header
+            // Available
             RowLayout {
                 Layout.fillWidth: true
                 Layout.leftMargin: 10; Layout.rightMargin: 10
@@ -367,12 +355,12 @@ Item {
                 Text {
                     text: "Available Devices"
                     color: "#a89984"
-                    font.family: "JetBrainsMono Nerd Font"
+                    font.family: Theme.get.fontFamily
                     font.pixelSize: 14
                     font.weight: 200
                 }
                 Image {
-                    source: `file://${root.iconPath3}emblem-added.svg`
+                    source: Theme.get.icon("emblems/48", "emblem-added")
                     sourceSize: Qt.size(20, 20)
                     fillMode: Image.PreserveAspectFit
                     smooth: true
@@ -400,7 +388,7 @@ Item {
                         }
                     }
                     Image {
-                        source: `file://${root.iconPath3}emblem-dropbox-syncing.svg`
+                        source: Theme.get.icon("emblems/48", "emblem-dropbox-syncing")
                         sourceSize: Qt.size(24, 24)
                         fillMode: Image.PreserveAspectFit
                         smooth: true
@@ -435,13 +423,13 @@ Item {
                         spacing: 10
 
                         Image {
-                            source: `file://${root.iconPath2}${modelData.icon || 'bluetooth'}.svg`
+                            source: Theme.get.icon("devices/scalable", modelData.icon || 'bluetooth')
                             sourceSize: Qt.size(32, 32)
                             fillMode: Image.PreserveAspectFit
                             smooth: true
                             onStatusChanged: {
                                 if (status === Image.Error)
-                                    source = `file://${root.iconPath2}bluetooth.svg`
+                                    source = Theme.get.icon("devices/scalable", "bluetooth")
                             }
                         }
 
@@ -451,7 +439,7 @@ Item {
                             Text {
                                 text: modelData.name || "Unknown Device"
                                 color: "#bdae93"
-                                font.family: "JetBrainsMono Nerd Font"
+                                font.family: Theme.get.fontFamily
                                 font.pixelSize: 16
                                 elide: Text.ElideRight
                                 Layout.maximumWidth: 260
@@ -459,7 +447,7 @@ Item {
                             Text {
                                 text: modelData.address 
                                 color: "#80a89984"
-                                font.family: "JetBrainsMono Nerd Font"
+                                font.family: Theme.get.fontFamily
                                 font.pixelSize: 12
                             }
                         }

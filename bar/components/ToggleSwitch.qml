@@ -3,7 +3,6 @@ import QtQuick
 Rectangle {
     id: toggleRoot 
     
-    // Properties
     property bool checked: false
     signal toggled(bool newState)
     property color checkedColor: "#458588"
@@ -20,7 +19,7 @@ Rectangle {
 
     Behavior on color { ColorAnimation { duration: 200 } }
 
-    // The Handle (Circle)
+    // Handle
     Rectangle {
         id: handle
         width: parent.height - 6
@@ -29,7 +28,6 @@ Rectangle {
         color: toggleRoot.checked ? toggleRoot.checkedColorButton : toggleRoot.uncheckedColorButton
         anchors.verticalCenter: parent.verticalCenter
         
-        // Move calculation
         x: toggleRoot.checked ? (parent.width - width - 3) : 3
         
         Behavior on x { 
@@ -37,16 +35,13 @@ Rectangle {
         }
     }
 
-    // --- The Interaction Layer ---
     MouseArea {
         id: switchMouseArea
         anchors.fill: parent
         cursorShape: Qt.PointingHandCursor
         
         onClicked: {
-            // 1. Update the visual state
             toggleRoot.checked = !toggleRoot.checked
-            // 2. Emit the signal telling the parent "The USER did this"
             toggleRoot.toggled(toggleRoot.checked)
         }
     }

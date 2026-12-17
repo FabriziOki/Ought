@@ -11,45 +11,36 @@ import "../../../"
 Item {
     id: root
 
-    // ── Required by Content.qml ───────────────────────────────────────────────
     required property Item wrapper
 
-    // ── Local state ───────────────────────────────────────────────────────────
-    property string iconPath:  "/home/oki/.local/share/icons/Gruvbox-Plus-Dark/panel/24/"
-    property string iconPath2: "/home/oki/.local/share/icons/Gruvbox-Plus-Dark/actions/24/"
     property PwNode sink: Pipewire.defaultAudioSink
     property var activePlayer: {
         const players = Mpris.players.values;
         if (players.length === 0) return null;
 
-        // Helper to check names
         const isSpotify = (p) => p.identity.toLowerCase().includes("spotify");
         const isZen = (p) => p.identity.toLowerCase().includes("zen") || p.identity.toLowerCase().includes("firefox");
 
-        // 1. Is Spotify currently PLAYING? (Top Priority)
+        // Playing: Spotify, Zen, any
         let player = players.find(p => p.playbackState === MprisPlaybackState.Playing && isSpotify(p));
         if (player) return player;
 
-        // 2. Is Zen currently PLAYING?
         player = players.find(p => p.playbackState === MprisPlaybackState.Playing && isZen(p));
         if (player) return player;
 
-        // 3. Is literally ANYTHING else playing? (Don't show a paused Spotify if a video is playing)
         player = players.find(p => p.playbackState === MprisPlaybackState.Playing);
         if (player) return player;
 
-        // 4. Nothing is playing. Fallback to paused players, preferring Spotify, then Zen.
+        // Paused: same order
         player = players.find(p => isSpotify(p));
         if (player) return player;
         
         player = players.find(p => isZen(p));
         if (player) return player;
 
-        // 5. Absolute fallback (e.g., VLC is open and paused)
         return players[0];
     }    
 
-    // ── Size — Wrapper reads these to morph its own size ──────────────────────
     implicitWidth:  400
     implicitHeight: activePlayer ? 180 : 150
 
@@ -71,13 +62,12 @@ Item {
         const m = Math.floor(s / 60)
         return `${m}:${String(Math.floor(s % 60)).padStart(2, "0")}`
     }
-    // ── Content ───────────────────────────────────────────────────────────────
     ColumnLayout {
         anchors.fill: parent
         anchors.margins: 10
         spacing: 10
 
-        // ── Album art + track info ────────────────────────────────────────────
+        // Art and info
         RowLayout {
             Layout.fillWidth: true
             spacing: 15
@@ -123,7 +113,7 @@ Item {
                     text: root.activePlayer?.trackTitle ?? "No Music Playing"
                     color: "#ebdbb2"
                     font.pixelSize: 20
-                    font.family: "JetBrainsMono Nerd Font"
+                    font.family: Theme.get.fontFamily
                     Layout.fillWidth: true
                     font.weight: 600
                 }
@@ -133,7 +123,7 @@ Item {
                     text: root.activePlayer?.trackArtists  ?? ""
                     color: "#d5c4a1"
                     font.pixelSize: 18
-                    font.family: "JetBrainsMono Nerd Font"
+                    font.family: Theme.get.fontFamily
                     Layout.fillWidth: true
                     font.weight: 200
                 }
@@ -142,17 +132,17 @@ Item {
                     Layout.topMargin: 25
                 }
 
-                // Player identity row
+                // Player name
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: 5
 
                     Image {
                         source: {
-                            if (!root.activePlayer) return `file://${root.iconPath2}question.svg`
-                            if (root.activePlayer.identity === "Spotify")           return `file://${root.iconPath}spotify-indicator.svg`
-                            if (root.activePlayer.identity.includes("zen"))         return `file://${root.iconPath2}web-browser.svg`
-                            return `file://${root.iconPath2}question.svg`
+                            if (!root.activePlayer) return Theme.get.icon("actions/24", "question")
+                            if (root.activePlayer.identity === "Spotify")           return Theme.get.icon("panel/24", "spotify-indicator")
+                            if (root.activePlayer.identity.includes("zen"))         return Theme.get.icon("actions/24", "web-browser")
+                            return Theme.get.icon("actions/24", "question")
                         }
                         sourceSize: Qt.size(20, 20)
                     }
@@ -161,14 +151,14 @@ Item {
                         text: root.activePlayer?.identity ?? "Unknown Player"
                         color: "#ebdbb2"
                         font.pixelSize: 14
-                        font.family: "JetBrainsMono Nerd Font"
+                        font.family: Theme.get.fontFamily
                         font.weight: 200
                         elide: Text.ElideRight
                         Layout.fillWidth: true
                     }
                 }
 
-                // Playback controls
+                // Controls
                 RowLayout {
                     Layout.alignment: Qt.AlignHCenter
                     Layout.topMargin: 5
@@ -183,7 +173,7 @@ Item {
                         
                         Image { 
                             anchors.fill: parent
-                            source: `file://${root.iconPath2}go-previous.svg`
+                            source: Theme.get.icon("actions/24", "go-previous")
                             opacity: prevHover.hovered ? 1.0 : 0.5
                             scale: prevHover.hovered ? 1.2 : 1.0
                             
@@ -201,7 +191,7 @@ Item {
                         
                         Image { 
                             anchors.fill: parent
-                            source: `file://${root.iconPath2}media-seek-backward.svg`
+                            source: Theme.get.icon("actions/24", "media-seek-backward")
                             opacity: seekBackHover.hovered ? 1.0 : 0.5
                             scale: seekBackHover.hovered ? 1.2 : 1.0
                             
@@ -220,8 +210,8 @@ Item {
                         Image {
                             anchors.fill: parent
                             source: (root.activePlayer?.isPlaying ?? false)
-                                ? `file://${root.iconPath2}media-playback-pause.svg`
-                                : `file://${root.iconPath2}media-play.svg`
+                                ? Theme.get.icon("actions/24", "media-playback-pause")
+                                : Theme.get.icon("actions/24", "media-play")
                             opacity: playHover.hovered ? 1.0 : 0.5
                             scale: playHover.hovered ? 1.2 : 1.0
                             
@@ -239,7 +229,7 @@ Item {
                         
                         Image { 
                             anchors.fill: parent
-                            source: `file://${root.iconPath2}media-seek-forward.svg`
+                            source: Theme.get.icon("actions/24", "media-seek-forward")
                             opacity: seekFwdHover.hovered ? 1.0 : 0.5
                             scale: seekFwdHover.hovered ? 1.2 : 1.0
                             
@@ -257,7 +247,7 @@ Item {
                         
                         Image {
                             anchors.fill: parent
-                            source: `file://${root.iconPath2}go-next.svg`
+                            source: Theme.get.icon("actions/24", "go-next")
                             opacity: nextHover.hovered ? 1.0 : 0.5
                             scale: nextHover.hovered ? 1.2 : 1.0
                             
@@ -276,7 +266,7 @@ Item {
             Text {
                 text: root.formatTime(root.activePlayer?.position ?? 0)
                 color: "#a89984"
-                font.family: "JetBrainsMono Nerd Font"
+                font.family: Theme.get.fontFamily
                 font.pixelSize: 14
             }
         
@@ -328,55 +318,44 @@ Item {
             Text {
                 text: root.formatTime(Math.max(0, (root.activePlayer?.length ?? 0) - (root.activePlayer?.position ?? 0)))
                 color: "#a89984"
-                font.family: "JetBrainsMono Nerd Font"
+                font.family: Theme.get.fontFamily
                 font.pixelSize: 14
             }
         }
     }
 
-    // ── Reusable Marquee Component ────────────────────────────────────────────
+    // Scrolling text
     component MarqueeText: Item {
         id: container
         
-        // Expose properties so we can style it just like a normal Text item
         property alias text: mainText.text
         property alias color: mainText.color
         property alias font: mainText.font
         
-        // Give the container the same height as the text so Layouts work properly
         implicitHeight: mainText.implicitHeight
         
-        // Crucial: hide any text that spills outside the boundaries!
         clip: true 
 
-        // distance the text has to travel; 0 when it already fits
         readonly property real overflow: Math.max(0, mainText.implicitWidth - width)
-        onOverflowChanged: mainText.x = 0   // new track: don't stay scrolled mid-way
+        onOverflowChanged: mainText.x = 0  // Reset on new track
 
         Text {
             id: mainText
-            // Do NOT use elide here! We want the text to fully render its true width.
             
             SequentialAnimation on x {
                 loops: Animation.Infinite
-                // Only run the animation if the text is physically wider than the container
                 running: container.overflow > 0 && container.width > 0
 
-                // 1. Wait for 2 seconds before moving
                 PauseAnimation { duration: 2000 }
                 
-                // 2. Smoothly slide to the left
                 NumberAnimation {
                     to: container.width - mainText.implicitWidth
-                    // Calculate duration dynamically: longer text takes longer to scroll
                     duration: container.overflow * 30
                     easing.type: Easing.InOutQuad
                 }
                 
-                // 3. Wait for 2 seconds at the end of the text
                 PauseAnimation { duration: 2000 }
                 
-                // 4. Smoothly slide back to the start
                 NumberAnimation {
                     to: 0
                     duration: container.overflow * 30

@@ -12,10 +12,7 @@ RowLayout {
   property HyprlandMonitor monitor: Hyprland.monitorFor(screen)
   Layout.alignment: Qt.AlignVCenter
 
-  property string iconPath: "/home/oki/.local/share/icons/Gruvbox-Plus-Dark/apps/scalable/"
-  property string iconPath2: "/home/oki/.local/share/icons/Gruvbox-Plus-Dark/apps/48/"
 
-  // Add Chinese number mapping
   property var chineseNumbers: {
     "1": "一", "2": "二", "3": "三", "4": "四", "5": "五",
     "6": "六", "7": "七", "8": "八", "9": "九", "10": "十"
@@ -30,10 +27,7 @@ RowLayout {
             if (ws.monitor !== monitor || ws.name.includes("special"))
               return false
 
-            // There is a flickering that can happen when switching from one
-            // empty workspace to another where both empty workspaces are shown
-            // on the bar at the same time.  This ensures that only the first
-            // empty workspace is shown.
+            // Show one empty workspace, avoids flicker
             const isNumeric = /^\d+$/.test(ws.name);
             if (!isNumeric)
               return true;
@@ -43,7 +37,6 @@ RowLayout {
             }
             return false;
           })
-          // Sort workspaces by id
           .sort((a, b) => a.id - b.id)
       }
     }
@@ -80,9 +73,9 @@ RowLayout {
         implicitWidth: parent.width - 1
         implicitHeight: parent.height - 1
         radius: parent.radius
-        color: "transparent" // Transparent fill
-        border.color: parent.isActive || parent.isOpen ? "transparent" : "black" // Inner border color
-        border.width: 1 // Inner border width
+        color: "transparent"
+        border.color: parent.isActive || parent.isOpen ? "transparent" : "black"
+        border.width: 1
 
         x: 1
         y: 1
@@ -106,7 +99,7 @@ RowLayout {
           delegate: Item {
             property bool showText: modelData.type === "text" && modelData.value.length > 0
             property bool showIcon: modelData.type === "icon"
-            property int symbolSize: isActive && isOpen ? 28 : 20
+            property int symbolSize: Theme.get.scaled(isActive && isOpen ? 28 : 20)
             Behavior on symbolSize {
                 NumberAnimation {
                     duration: 50
@@ -138,7 +131,7 @@ RowLayout {
               sourceComponent: BarText {
                 text: modelData.value
                 dim: !isActive
-                pointSize: isActive && isOpen ? 12 : 8
+                pointSize: Theme.get.scaled(isActive && isOpen ? 12 : 8)
                 Behavior on pointSize {
                     NumberAnimation { duration: 200 }
                 }
@@ -179,7 +172,7 @@ RowLayout {
                   opacity: 1
                   BarText {
                     text: modelData.mult
-                    pointSize: isActive && isOpen ? 10 : 8
+                    pointSize: Theme.get.scaled(isActive && isOpen ? 10 : 8)
                     dim: !isActive
                     style: Text.Outline
                   }
@@ -194,7 +187,7 @@ RowLayout {
 
   function getChunks(text) {
     let chunks = [];
-    let buffer = "";  // Temporary storage for text segments
+    let buffer = "";
 
     let symbolChunkInd = {}
 
@@ -206,8 +199,6 @@ RowLayout {
       }
       
       if (!(c in symbolImgMap)) {
-        // Check if the character exists in the chineseNumbers map
-        // If it does, use the Chinese character; otherwise use the original character
         let charToUse = (chineseNumbers[c] !== undefined) ? chineseNumbers[c] : c;
         
         buffer += charToUse;
@@ -220,7 +211,7 @@ RowLayout {
             type: "text",
             value: buffer,
         });
-        buffer = ""; // Reset text buffer
+        buffer = "";
       }
 
       if (!(c in symbolChunkInd)) {
@@ -231,8 +222,8 @@ RowLayout {
         chunks.push({
           type: "icon",
           active: nextIsActive,
-          source: `file://${iconPath}${symbolImgMap[c]}.svg`,
-          mult: 1, // multiplicity; how many times this symbol was seen
+          source: Theme.get.icon("apps/scalable", symbolImgMap[c]),
+          mult: 1,  // times seen
         });
       } else {
         chunks[symbolChunkInd[c]].mult++

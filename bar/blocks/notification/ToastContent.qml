@@ -9,13 +9,12 @@ Item {
     implicitWidth:  240
     implicitHeight: 60
 
-    // Accent color driven by notification type
     readonly property color accentColor: {
         const t = NotificationManager.current?.type ?? ""
         if (t === "success") return "#b8bb26"
         if (t === "error")   return "#fb4934"
         if (t === "warning") return "#fabd2f"
-        return "#83a598"  // info / default
+        return "#83a598"  // info
     }
 
     RowLayout {
@@ -35,13 +34,13 @@ Item {
 
         Image {
             source: NotificationManager.current?.icon
-                ? "/home/oki/.local/share/icons/Gruvbox-Plus-Dark/" + NotificationManager.current.icon
+                ? Theme.get.iconRoot + "/" + NotificationManager.current.icon
                 : ""
             sourceSize: Qt.size(36, 36)
             smooth: true
         }
 
-        // Title + message
+        // Text
         ColumnLayout {
             spacing: 2
             Layout.alignment: Qt.AlignVCenter

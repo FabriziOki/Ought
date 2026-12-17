@@ -7,7 +7,6 @@ import "../../../"
 Item {
   id: root
   required property Item wrapper  
-  property string iconPath: "/home/oki/.local/share/icons/Gruvbox-Plus-Dark/panel/24/"
   property PwNode sink: Pipewire.defaultAudioSink
   property int volume: Math.round((sink?.audio?.volume ?? 0) * 100)
   property bool muted: sink?.audio?.muted ?? false
@@ -40,7 +39,7 @@ Item {
                 Image {
                     required property string modelData
                     anchors.fill: parent
-                    source: `file://${root.iconPath}audio-volume-${modelData}.svg`
+                    source: Theme.get.icon("panel/24", `audio-volume-${modelData}`)
                     opacity: root.level === modelData ? 1 : 0
                     Behavior on opacity { NumberAnimation { duration: 250; easing.type: Easing.InOutQuad } }
                     fillMode: Image.PreserveAspectFit
@@ -52,7 +51,7 @@ Item {
         Text {
           text: `${Math.round(volumeSlider.value)}%`
           color: "#ebdbb2"
-          font.family: "JetBrainsMono Nerd Font"
+          font.family: Theme.get.fontFamily
           font.pixelSize: 22
         }
 
@@ -62,7 +61,7 @@ Item {
         from: 0
         to: 100
         value: root.volume
-        // onMoved only fires on user drags, so external volume changes don't loop back
+        // User drags only
         onMoved: if (root.sink?.audio) root.sink.audio.volume = value / 100
         
           background: Rectangle {

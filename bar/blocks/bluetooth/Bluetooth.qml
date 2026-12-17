@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell.Bluetooth
 import "../../components"
+import "../../../"
 
 BarBlock {
     id: root
@@ -10,43 +11,40 @@ BarBlock {
     property var adapter: Bluetooth.defaultAdapter 
     property bool status: adapter?.state ?? false
     
-    // Automatically true if ANY device in the native list is connected
     property bool isConnected: {
         if (!adapter) return false;
         return adapter.devices.values.some(device => device.connected);
     }
     
-    property string iconPath: "/home/oki/.local/share/icons/Gruvbox-Plus-Dark/panel/24/"
 
-    // ── Block content ─────────────────────────────────────────────────────────
     content: Item {
-        implicitWidth: 26
-        implicitHeight: 26
+        implicitWidth: Theme.get.scaled(26)
+        implicitHeight: Theme.get.scaled(26)
 
-        // Bluetooth on
+        // On
         Image {
             anchors.fill: parent
-            source: `file://${root.iconPath}network-bluetooth.svg`
+            source: Theme.get.icon("panel/24", "network-bluetooth")
             opacity: root.status && !root.isConnected ? 1 : 0
             fillMode: Image.PreserveAspectFit
             smooth: true
             Behavior on opacity { NumberAnimation { duration: 200; easing.type: Easing.InOutQuad } }
         }
 
-        // Bluetooth off
+        // Off
         Image {
             anchors.fill: parent
-            source: `file://${root.iconPath}network-bluetooth-inactive.svg`
+            source: Theme.get.icon("panel/24", "network-bluetooth-inactive")
             opacity: !root.status ? 1 : 0
             fillMode: Image.PreserveAspectFit
             smooth: true
             Behavior on opacity { NumberAnimation { duration: 200; easing.type: Easing.InOutQuad } }
         }
 
-        // Bluetooth connected
+        // Connected
         Image {
             anchors.fill: parent
-            source: `file://${root.iconPath}bluetooth-paired.svg`
+            source: Theme.get.icon("panel/24", "bluetooth-paired")
             opacity: root.status && root.isConnected ? 1 : 0
             fillMode: Image.PreserveAspectFit
             smooth: true

@@ -5,12 +5,13 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Effects
 import Qt5Compat.GraphicalEffects
+import "../../"
 
 Text {
-  property string mainFont: "JetBrainsMono Nerd Font"
-  property string symbolFont: "JetBrainsMono Nerd Font"
-  property int pointSize: 12
-  property int symbolSize: pointSize * 1.37
+  property string mainFont: Theme.get.fontFamily
+  property string symbolFont: mainFont
+  property int pointSize: Theme.get.barFontSize
+  property real symbolSize: pointSize * Theme.get.barSymbolRatio  // pt
   property string symbolText
   property bool dim
   verticalAlignment: Text.AlignVCenter
@@ -44,12 +45,12 @@ Text {
       return ""
 
     const isSymbol = (codePoint) =>
-        (codePoint >= 0xE000   && codePoint <= 0xF8FF) // Private Use Area
-     || (codePoint >= 0xF0000  && codePoint <= 0xFFFFF) // Supplementary Private Use Area-A
-     || (codePoint >= 0x100000 && codePoint <= 0x10FFFF); // Supplementary Private Use Area-B
+        (codePoint >= 0xE000   && codePoint <= 0xF8FF)  // Nerd Font ranges
+     || (codePoint >= 0xF0000  && codePoint <= 0xFFFFF)
+     || (codePoint >= 0x100000 && codePoint <= 0x10FFFF);
 
     return text.replace(/./gu, (c) => isSymbol(c.codePointAt(0))
-      ? `<span style='font-family: ${symbolFont}; letter-spacing: 5px; font-size: ${symbolSize}px'>${c}</span>`
+      ? `<span style='font-family: ${symbolFont}; letter-spacing: 5px; font-size: ${symbolSize}pt'>${c}</span>`
       // ? c
       : c);
   }

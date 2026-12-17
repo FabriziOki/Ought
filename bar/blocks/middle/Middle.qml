@@ -1,9 +1,9 @@
 import QtQuick
 import "../../components"
+import "../../../"
 
 BarBlock {
   id: root
-  property string iconPath: "/home/oki/.local/share/icons/Gruvbox-Plus-Dark/panel/24/"
   content: Row {
     anchors.verticalCenter: parent.verticalCenter
     spacing: 10
@@ -17,9 +17,9 @@ BarBlock {
       anchors.verticalCenter: parent.verticalCenter
     }
     Image {
-      source: root.iconPath + Weather.descFromCode(Weather.weatherCode)
-      width: 26
-      height: 26
+      source: Theme.get.icon("panel/24", Weather.descFromCode(Weather.weatherCode))
+      width: Theme.get.scaled(26)
+      height: Theme.get.scaled(26)
       anchors.verticalCenter: parent.verticalCenter
     }
     BarText {

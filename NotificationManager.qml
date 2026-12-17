@@ -5,10 +5,9 @@ import Quickshell
 Singleton {
     id: root
 
-    property var current: null   // { icon, title, message, type, duration }
+    property var current: null  // icon, title, message, type, duration
     property bool active: false
 
-    // Private queue — plain JS array
     property var _queue: []
 
     function send(notif): void {
