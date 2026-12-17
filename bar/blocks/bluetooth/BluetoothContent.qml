@@ -49,7 +49,7 @@ Item {
         onTriggered: if (root.searching) root.search(false)
     }
 
-    implicitWidth: 340
+    implicitWidth: 240
     implicitHeight: layout.implicitHeight + Theme.get.popupPadding * 2
 
     ColumnLayout {

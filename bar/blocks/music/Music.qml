@@ -73,29 +73,29 @@ BarBlock {
             opacity: root.status ? 1 : root.activePlayer ? 0.33 : 0
             Behavior on opacity { NumberAnimation { duration: 200 } }
 
-            WavyCircle {
-                width: parent.width
-                time: root.time
-                fillColor: root.circleColors[0]
-                waves: 9
-                baseRadius: Theme.get.scaled(15)
-                minAmplitude: 0.75
-                maxAmplitude: 1.5
-                spinDuration: 10000
-                Behavior on fillColor { ColorAnimation { duration: 200 } }
-            }
+            // WavyCircle {
+            //     width: parent.width
+            //     time: root.time
+            //     fillColor: root.circleColors[0]
+            //     waves: 9
+            //     baseRadius: Theme.get.scaled(15)
+            //     minAmplitude: 0.75
+            //     maxAmplitude: 1.5
+            //     spinDuration: 10000
+            //     Behavior on fillColor { ColorAnimation { duration: 200 } }
+            // }
 
-            WavyCircle {
-                width: parent.width
-                time: root.time
-                fillColor: root.circleColors[1]
-                waves: 9
-                baseRadius: Theme.get.scaled(12)
-                minAmplitude: 0.75
-                maxAmplitude: 1.5
-                spinDuration: 7500
-                Behavior on fillColor { ColorAnimation { duration: 200 } }
-            }
+            // WavyCircle {
+            //     width: parent.width
+            //     time: root.time
+            //     fillColor: root.circleColors[1]
+            //     waves: 9
+            //     baseRadius: Theme.get.scaled(12)
+            //     minAmplitude: 0.75
+            //     maxAmplitude: 1.5
+            //     spinDuration: 7500
+            //     Behavior on fillColor { ColorAnimation { duration: 200 } }
+            // }
         }
 
         Image{

@@ -39,8 +39,8 @@ Item {
     // Scan while open
     onWifiDeviceChanged: if (wifiDevice) wifiDevice.scannerEnabled = true
 
-    implicitWidth: 340
-    implicitHeight: layout.implicitHeight + Theme.get.popupPadding * 2
+    implicitWidth: 260
+    implicitHeight: (layout.implicitHeight / 1.5) + Theme.get.popupPadding * 2
 
     ColumnLayout {
         id: layout

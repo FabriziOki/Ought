@@ -1,7 +1,9 @@
 pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Layouts
 import Quickshell.Services.UPower
+import "../../components"
 import "../../../"
 
 Item {
@@ -9,187 +11,139 @@ Item {
 
     required property Item wrapper
 
+    property var battery: UPower.displayDevice
+    // displayDevice has no health
+    property var healthDevice: UPower.devices.values.find(d => d.isLaptopBattery && d.healthSupported) ?? null
 
-    property UPowerDevice battery: UPower.displayDevice
-    property bool isCharging: battery.state === UPowerDeviceState.Charging
-    property string p: PowerProfile.toString(PowerProfiles.profile).toLowerCase().replace("powersaver", "powersave")
-    property string s: isCharging ? "-charging" : ""
-    property int itemHeight: 45
-
-    implicitWidth:  320
-    implicitHeight: 110
+    readonly property int pct: Math.round(battery.percentage * 100)
+    readonly property int health: Math.round(healthDevice?.healthPercentage ?? 0)
+    readonly property bool charging: battery.state === UPowerDeviceState.Charging
+    readonly property bool discharging: battery.state === UPowerDeviceState.Discharging
+    readonly property bool low: pct <= 15 && !charging
+    readonly property real timeLeft: charging ? battery.timeToFull : battery.timeToEmpty
 
     function formatTime(s: real): string {
-        const h = Math.floor(s / 3600);
-        const m = Math.floor((s % 3600) / 60);
-        const sec = Math.floor(s % 60);
-
-        const paddedSec = String(sec).padStart(2, "0");
-
-        if (h > 0) {
-            const paddedMin = String(m).padStart(2, "0");
-            return `${h}:${paddedMin}:${paddedSec}`;
-        } 
-
-        return `${m}:${paddedSec}`;
+        // 0 until UPower has an estimate
+        if (s <= 0) return "..."
+        const h = Math.floor(s / 3600)
+        const m = Math.floor(s % 3600 / 60)
+        return h > 0 ? `${h}h ${m}m` : `${m}m`
     }
+
+    implicitWidth: 340
+    implicitHeight: layout.implicitHeight + Theme.get.popupPadding * 2
 
     ColumnLayout {
-        anchors.fill: parent
-        anchors.margins: 10
-        spacing: 5
+        id: layout
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
+        anchors.margins: Theme.get.popupPadding
+        spacing: Theme.get.popupGap
 
+        // Charge
         Rectangle {
             Layout.fillWidth: true
-            Layout.preferredHeight: root.itemHeight
+            implicitHeight: 72
+            radius: Theme.get.cardRadius
             color: Theme.get.popupItemBgOnColor
-            topLeftRadius: 15; topRightRadius: 15
-            bottomLeftRadius: 15; bottomRightRadius: 15
 
-            RowLayout {
+            ColumnLayout {
                 anchors.fill: parent
-                anchors.leftMargin: 10
-                anchors.rightMargin: 10
-                Layout.fillWidth: true
-                Layout.alignment: Qt.AlignVCenter
+                anchors.margins: 12
+                spacing: 8
 
-                Item {
-                    property int isize: 32
-                    Layout.preferredWidth: isize; Layout.preferredHeight: isize
-                    Layout.alignment: Qt.AlignCenter
+                RowLayout {
+                    Layout.fillWidth: true
 
-                    Image{
-                        sourceSize: Qt.size(parent.isize, parent.isize)
-                        fillMode: Image.PreserveAspectFit
-                        smooth: true
-                        source: Theme.get.icon("devices/symbolic", "ac-adapter-symbolic") 
-                        opacity: (root.isCharging) ? 1 : 0
-                        Behavior on opacity { NumberAnimation { duration: 200; easing.type: Easing.InOutBounce } }
+                    Text {
+                        Layout.fillWidth: true
+                        text: `${root.pct}%`
+                        color: root.low ? Theme.get.error : Theme.get.textColor
+                        font.family: Theme.get.fontFamily
+                        font.pixelSize: 24
+                        font.weight: 700
                     }
-
-                    Image{
-                        sourceSize: Qt.size(parent.isize, parent.isize)
-                        fillMode: Image.PreserveAspectFit
-                        smooth: true
-                        source: Theme.get.icon("status/symbolic", "freon-voltage-symbolic") 
-                        opacity: (!root.isCharging) ? 1 : 0
-                        Behavior on opacity { NumberAnimation { duration: 200; easing.type: Easing.InOutBounce } }
-                    }
-                }
-
-                Text {
-                    text: (root.isCharging) ? "+" + (root.battery.changeRate.toFixed(2)).toString() + " W" : "-" + (root.battery.changeRate.toFixed(2)).toString() + " W"
-                    color: (root.isCharging) ? "#b8bb26" : "#bdae93"
-                    Behavior on color {
-                        ColorAnimation {
-                            duration: 200
-                            easing.type: Easing.InOutBounce
+                    Caption {
+                        text: {
+                            switch (root.battery.state) {
+                            case UPowerDeviceState.Charging: return "Charging"
+                            case UPowerDeviceState.Discharging: return "On battery"
+                            case UPowerDeviceState.FullyCharged: return "Fully charged"
+                            case UPowerDeviceState.PendingCharge: return "Plugged in, not charging"
+                            case UPowerDeviceState.Empty: return "Empty"
+                            default: return ""
+                            }
                         }
                     }
-                    font.family: Theme.get.fontFamily
-                    font.pixelSize: 24
                 }
 
-                Image{
-                    sourceSize: Qt.size(24, 24)
-                    fillMode: Image.PreserveAspectFit
-                    smooth: true
-                    source: Theme.get.icon("apps/16", "com.github.zren.batterytime") 
-                    opacity: (root.battery.state === UPowerDeviceState.Charging || root.battery.state === UPowerDeviceState.Discharging) ? 0.75 : 0
-                    Behavior on opacity { NumberAnimation { duration: 200; easing.type: Easing.InOutBounce } }
-                }
+                Rectangle {
+                    Layout.fillWidth: true
+                    implicitHeight: 8
+                    radius: 4
+                    color: Theme.get.progressBarBg
 
-                Text {
-                    text: root.isCharging ? root.formatTime(root.battery.timeToFull) : root.formatTime(root.battery.timeToEmpty)
-                    color: "#a89984"
-                    font.family: Theme.get.fontFamily
-                    font.pixelSize: 20
-                    font.weight: 200
-                    visible: root.battery.state === UPowerDeviceState.Charging || root.battery.state === UPowerDeviceState.Discharging
+                    Rectangle {
+                        width: Math.max(height, parent.width * Math.min(1, root.battery.percentage))
+                        height: parent.height
+                        radius: parent.radius
+                        color: root.low ? Theme.get.error : Theme.get.accent
+                    }
                 }
-            }            
+            }
         }
 
+        // Stats
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: Theme.get.popupGap
+
+            StatTile {
+                visible: root.charging || root.discharging
+                value: root.formatTime(root.timeLeft)
+                label: root.charging ? "Until full" : "Time left"
+            }
+            StatTile {
+                visible: root.healthDevice !== null
+                value: `${root.health}%`
+                label: "Health"
+                valueColor: root.health < 60 ? Theme.get.error : Theme.get.textColor
+            }
+            StatTile {
+                value: `${root.charging ? "+" : root.discharging ? "-" : ""}${Math.abs(root.battery.changeRate).toFixed(1)} W`
+                label: "Power"
+            }
+        }
+
+        // Profiles
         Rectangle {
             Layout.fillWidth: true
-            Layout.preferredHeight: 44 
+            implicitHeight: 42
+            radius: Theme.get.cardRadius
             color: Theme.get.popupItemBgOnColor
-            radius: 12
 
             RowLayout {
                 anchors.fill: parent
-                anchors.margins: 4 
-                spacing: 2
+                anchors.margins: 4
+                spacing: 4
 
-                ProfileButton {
-                    profileId: "performance"
-                    labelText: "Power"
-                    iconSource: Theme.get.icon("panel/24", "battery-profile-performance")
+                ProfileTab {
+                    visible: PowerProfiles.hasPerformanceProfile
+                    profile: PowerProfile.Performance
+                    label: "Power"
+                    icon: "battery-profile-performance"
                 }
-
-                ProfileButton {
-                    profileId: "balanced"
-                    labelText: "Balanced"
-                    iconSource: Theme.get.icon("panel/24", "battery-profile-balanced")
+                ProfileTab {
+                    profile: PowerProfile.Balanced
+                    label: "Balanced"
+                    icon: "battery-profile-balanced"
                 }
-
-                ProfileButton {
-                    profileId: "powersave"
-                    labelText: "Quiet"
-                    iconSource: Theme.get.icon("panel/24", "battery-profile-powersave")
+                ProfileTab {
+                    profile: PowerProfile.PowerSaver
+                    label: "Quiet"
+                    icon: "battery-profile-powersave"
                 }
-            }            
-        }
-    }
-
-    component ProfileButton: Rectangle {
-        id: btn
-        
-        property string profileId
-        property string labelText
-        property string iconSource
-        property bool isActive: root.p === profileId
-
-        Layout.fillWidth: true
-        Layout.fillHeight: true
-        radius: height / 4 
-        
-        color: isActive ? "#504238" : (hoverHandler.hovered ? "#504945" : "transparent")
-        Behavior on color { ColorAnimation { duration: 200 } }
-
-        HoverHandler { id: hoverHandler }
-        
-        MouseArea {
-            anchors.fill: parent
-            cursorShape: Qt.PointingHandCursor
-            onClicked: PowerProfiles.profile = btn.profileId
-        }
-
-        RowLayout {
-            anchors.centerIn: parent
-            spacing: 6
-            
-            Image {
-                Layout.preferredWidth: 18
-                Layout.preferredHeight: 18
-                sourceSize: Qt.size(64, 64)
-                fillMode: Image.PreserveAspectFit
-                smooth: true
-                source: btn.iconSource
-                
-                opacity: btn.isActive ? 1.0 : (hoverHandler.hovered ? 0.8 : 0.5)
-                Behavior on opacity { 
-                    NumberAnimation { duration: 200; easing.type: Easing.InOutQuad } 
-                }
-            }
-            
-            Text {
-                text: btn.labelText
-                color: btn.isActive ? "#ebdbb2" : (hoverHandler.hovered ? "#ebdbb2" : "#bdae93")
-                font.family: Theme.get.fontFamily
-                font.pixelSize: 13
-                font.weight: btn.isActive ? Font.Bold : Font.Normal
-                Behavior on color { ColorAnimation { duration: 200 } }
             }
         }
     }
