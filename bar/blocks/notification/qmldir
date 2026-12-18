@@ -1,3 +1,4 @@
 Notification 1.0 Notification.qml
 NotificationContent 1.0 NotificationContent.qml
 ToastContent 1.0 ToastContent.qml
+NotificationRow 1.0 NotificationRow.qml

@@ -15,7 +15,8 @@ ListRow {
     property string mode: ""
     signal modeRequested(string mode)
 
-    readonly property var network: modelData
+    // Null for a moment when a network disappears
+    readonly property var network: modelData ?? ({ name: "", signalStrength: 0, nmSettings: [] })
     readonly property int signalStrength: Math.round(network.signalStrength * 100)
     readonly property bool connecting: network.state === ConnectionState.Connecting
     readonly property bool isOpen: [WifiSecurityType.Open, WifiSecurityType.Owe].includes(network.security)

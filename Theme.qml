@@ -11,10 +11,6 @@ Singleton {
     barFontSize: 11       
     barSymbolRatio: 1.0   
 
-    barBgColor: "transparent"  
-    barBorderColor: "c0504945"  
-    barBorderWidth: 0  
-
     // Popups
     accent: "#af3a03"
     textColor: "#ebdbb2"
@@ -34,8 +30,6 @@ Singleton {
     barCornerRadius: 28
     barCornerPower: 4
 
-    buttonBorderColor: "#504238"  
-    buttonBorderColorIN: "transparent"  
     buttonBorderShadow: false
 
     onTop: true
@@ -44,16 +38,10 @@ Singleton {
     iconPressedColor: "orange"
 
     popupBgColor: "#d01b1814"
-    popupBorderColor: "#504238"    
     popupItemBgOnColor: "#a0262321"
-    popupBorderSize: 0
-    popupItemHeight: 45
 
     progressBarBg: "#504238"
     
-    barGradient: Gradient {
-      GradientStop { position: 0.0; color: "#d01b1814" }  
-    }
     
     buttonInactiveGradientV: Gradient {
       GradientStop { position: 0.0; color: "transparent" }
@@ -89,9 +77,6 @@ Singleton {
     property int popupGap
     property int cardRadius
 
-    property string barBgColor
-    property string barBorderColor
-    property int barBorderWidth
     property string iconTheme
     readonly property string iconRoot: `file://${Quickshell.env("HOME")}/.local/share/icons/${iconTheme}`
 
@@ -100,19 +85,13 @@ Singleton {
     }
     property real barCornerRadius
     property real barCornerPower
-    property string buttonBorderColor
-    property string buttonBorderColorIN
     property bool buttonBorderShadow
     property bool onTop
     property string iconColor
     property string iconPressedColor
     property string popupBgColor
-    property string popupBorderColor
     property string popupItemBgOnColor
-    property int popupBorderSize
-    property int popupItemHeight
     property string progressBarBg
-    property Gradient barGradient
     property Gradient buttonInactiveGradientV
     property Gradient buttonInactiveGradientH
     property Gradient buttonActiveGradient

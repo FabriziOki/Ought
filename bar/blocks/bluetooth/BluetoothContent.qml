@@ -61,58 +61,22 @@ Item {
         spacing: Theme.get.popupGap
 
         // Header
-        RowLayout {
-            Layout.fillWidth: true
-            Layout.leftMargin: 4
-            spacing: 10
-
-            Text {
-                text: "Bluetooth"
-                color: Theme.get.textColor
-                font.family: Theme.get.fontFamily
-                font.pixelSize: Theme.get.titleSize
-                font.weight: 700
-            }
-            Caption {
-                Layout.fillWidth: true
-                text: {
-                    if (!root.adapter) return "No adapter"
-                    if (root.adapter.state === BluetoothAdapterState.Blocked) return "Blocked by rfkill"
-                    if (root.adapter.state === BluetoothAdapterState.Enabling) return "Turning on..."
-                    if (!root.btEnabled) return "Off"
-                    return root.devices.length === 0 && !root.searching ? "No devices" : ""
-                }
-            }
-            ToggleSwitch {
-                enabled: root.adapter !== null
-                checked: root.btEnabled
-                onToggled: newState => root.adapter.enabled = newState
-            }
+        PopupHeader {
+            title: "Bluetooth"
+            busy: root.searching || [BluetoothAdapterState.Enabling, BluetoothAdapterState.Disabling].includes(root.adapter?.state)
+            checked: root.btEnabled
+            toggleEnabled: root.adapter !== null && root.adapter.state !== BluetoothAdapterState.Blocked
+            onToggled: newState => root.adapter.enabled = newState
         }
 
         // Devices
-        Flickable {
-            Layout.fillWidth: true
-            Layout.preferredHeight: Math.min(list.implicitHeight, 340)
+        ScrollList {
             visible: root.btEnabled && root.devices.length > 0
-            contentHeight: list.implicitHeight
-            boundsBehavior: Flickable.StopAtBounds
-            clip: true
-
-            Column {
-                id: list
-                width: parent.width
-                spacing: 6
-
-                Repeater {
-                    model: ScriptModel { values: root.devices }
-
-                    BluetoothRow {
-                        width: list.width
-                        expanded: root.openDevice === modelData && modelData.paired
-                        onOptionsClicked: root.openDevice = expanded ? null : modelData
-                    }
-                }
+            values: root.devices
+            delegate: BluetoothRow {
+                width: parent?.width ?? 0
+                expanded: root.openDevice === modelData && modelData.paired
+                onOptionsClicked: root.openDevice = expanded ? null : modelData
             }
         }
 
@@ -123,14 +87,7 @@ Item {
             visible: root.btEnabled
             spacing: 8
 
-            LoadingCircle {
-                visible: root.searching
-                running: visible
-            }
-            Caption {
-                Layout.fillWidth: true
-                text: root.searching ? "Searching..." : ""
-            }
+            Item { Layout.fillWidth: true }
             TextButton {
                 text: root.searching ? "Stop" : "Add device"
                 onClicked: root.search(!root.searching)

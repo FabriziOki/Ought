@@ -118,7 +118,6 @@ Scope {
                     anchors.rightMargin: 8
                     anchors.verticalCenter: parent.verticalCenter
 
-                    // Blocks.Test {id: test}
                     Music.Music     { id: musicBlock }
                     Sound.Sound { id: soundBlock }
                     Bluetooth.Bluetooth { id: btBlock }
@@ -133,17 +132,12 @@ Scope {
                 target: NotificationManager
 
                 function onActiveChanged() {
-                    if (popouts.pinned) return
-                    if (NotificationManager.active) {
-                        popouts.currentName   = "toast"
-                        // popouts.currentCenter =  notificationBlock.mapToItem(allBlocks, 0, 0).x + notificationBlock.width / 2
-                        popouts.currentCenter =  bar.width / 2
-                        popouts.hasCurrent    = true
-                    } else {
-                        if (popouts.currentName === "toast") {
-                            popouts.hasCurrent = false
-                        }
-                    }
+                    if (NotificationManager.active) bar.showToast()
+                    else if (popouts.currentName === "toast") popouts.hasCurrent = false
+                }
+                // Next toast in the queue
+                function onCurrentChanged() {
+                    if (NotificationManager.active) bar.showToast()
                 }
             }
 
@@ -188,8 +182,17 @@ Scope {
                 onTriggered: {
                     if (!popoutHover.hovered && !popouts.pinned) {
                         popouts.hasCurrent = false
+                        // Back to a toast that is still showing
+                        if (NotificationManager.active) bar.showToast()
                     }
                 }
+            }
+
+            function showToast(): void {
+                if (popouts.pinned) return
+                popouts.currentName = "toast"
+                popouts.currentCenter = bar.width / 2
+                popouts.hasCurrent = true
             }
 
             function checkPopout(x: real): void {

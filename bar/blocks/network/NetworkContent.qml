@@ -57,99 +57,36 @@ Item {
         spacing: Theme.get.popupGap
 
         // Ethernet
-        Rectangle {
+        ListRow {
             Layout.fillWidth: true
-            Layout.preferredHeight: 46
             visible: root.wiredActive
-            radius: Theme.get.cardRadius
-            color: Theme.get.popupItemBgOnColor
-
-            RowLayout {
-                anchors.fill: parent
-                anchors.leftMargin: 12
-                anchors.rightMargin: 16
-                spacing: 10
-
-                Image {
-                    source: Theme.get.icon("panel/22", "network-wired")
-                    sourceSize: Qt.size(22, 22)
-                }
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    spacing: 0
-
-                    Text {
-                        Layout.fillWidth: true
-                        text: "Ethernet"
-                        color: Theme.get.textColor
-                        font.family: Theme.get.fontFamily
-                        font.pixelSize: Theme.get.bodySize
-                        font.weight: 700
-                    }
-                    Caption { text: root.wiredDevice?.connected ? "Connected" : "Connecting..." }
-                }
-                Rectangle {
-                    implicitWidth: 8
-                    implicitHeight: 8
-                    radius: 4
-                    color: Theme.get.accent
-                    visible: root.wiredDevice?.connected ?? false
-                }
-            }
+            icon: Theme.get.icon("panel/22", "network-wired")
+            title: "Ethernet"
+            subtitle: root.wiredDevice?.connected ? "Connected" : "Connecting..."
+            active: root.wiredDevice?.connected ?? false
+            busy: !active
         }
 
         // Wi-Fi
-        RowLayout {
-            Layout.fillWidth: true
-            Layout.leftMargin: 4
-            spacing: 10
-
-            Text {
-                text: "Wi-Fi"
-                color: Theme.get.textColor
-                font.family: Theme.get.fontFamily
-                font.pixelSize: Theme.get.titleSize
-                font.weight: 700
-            }
-            Caption {
-                Layout.fillWidth: true
-                text: {
-                    if (!root.wifiDevice) return "No adapter"
-                    if (!root.wifiEnabled) return "Off"
-                    return root.networks.length === 0 ? "Searching..." : ""
-                }
-            }
-            ToggleSwitch {
-                checked: root.wifiEnabled
-                onToggled: newState => Networking.wifiEnabled = newState
-            }
+        PopupHeader {
+            title: "Wi-Fi"
+            // Scanning, nothing found yet
+            busy: root.wifiEnabled && root.networks.length === 0
+            checked: root.wifiEnabled
+            toggleEnabled: root.wifiDevice !== null
+            onToggled: newState => Networking.wifiEnabled = newState
         }
 
         // Networks
-        Flickable {
-            Layout.fillWidth: true
-            Layout.preferredHeight: Math.min(list.implicitHeight, 340)
+        ScrollList {
             visible: root.wifiEnabled && root.networks.length > 0
-            contentHeight: list.implicitHeight
-            boundsBehavior: Flickable.StopAtBounds
-            clip: true
-
-            Column {
-                id: list
-                width: parent.width
-                spacing: 6
-
-                Repeater {
-                    model: ScriptModel { values: root.networks }
-
-                    NetworkRow {
-                        width: list.width
-                        mode: root.openNetwork === modelData ? root.openMode : ""
-                        onModeRequested: newMode => {
-                            root.openNetwork = modelData
-                            root.openMode = newMode
-                        }
-                    }
+            values: root.networks
+            delegate: NetworkRow {
+                width: parent?.width ?? 0
+                mode: root.openNetwork === modelData ? root.openMode : ""
+                onModeRequested: newMode => {
+                    root.openNetwork = modelData
+                    root.openMode = newMode
                 }
             }
         }

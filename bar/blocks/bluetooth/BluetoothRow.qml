@@ -10,7 +10,8 @@ ListRow {
     id: root
 
     required property var modelData
-    readonly property var device: modelData
+    // Null for a moment when a device disappears
+    readonly property var device: modelData ?? ({ name: "", icon: "" })
 
     // Set when the user starts it, to report failures
     property bool connecting: false

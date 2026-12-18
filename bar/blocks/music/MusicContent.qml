@@ -13,32 +13,7 @@ Item {
 
     required property Item wrapper
 
-    property var activePlayer: {
-        const players = Mpris.players.values;
-        if (players.length === 0) return null;
-
-        const isSpotify = (p) => p.identity.toLowerCase().includes("spotify");
-        const isZen = (p) => p.identity.toLowerCase().includes("zen") || p.identity.toLowerCase().includes("firefox");
-
-        // Playing: Spotify, Zen, any
-        let player = players.find(p => p.playbackState === MprisPlaybackState.Playing && isSpotify(p));
-        if (player) return player;
-
-        player = players.find(p => p.playbackState === MprisPlaybackState.Playing && isZen(p));
-        if (player) return player;
-
-        player = players.find(p => p.playbackState === MprisPlaybackState.Playing);
-        if (player) return player;
-
-        // Paused: same order
-        player = players.find(p => isSpotify(p));
-        if (player) return player;
-        
-        player = players.find(p => isZen(p));
-        if (player) return player;
-
-        return players[0];
-    }
+    readonly property var activePlayer: Player.active
 
     readonly property string artUrl: activePlayer?.trackArtUrl ?? ""
     readonly property string playerName: activePlayer?.identity ?? ""

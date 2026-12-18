@@ -13,32 +13,7 @@ BarBlock {
 
     property PwNode sink: Pipewire.defaultAudioSink
     
-    property var activePlayer: {
-        const players = Mpris.players.values;
-        if (players.length === 0) return null;
-
-        const isSpotify = (p) => p.identity.toLowerCase().includes("spotify");
-        const isZen = (p) => p.identity.toLowerCase().includes("zen") || p.identity.toLowerCase().includes("firefox");
-
-        // Playing: Spotify, Zen, any
-        let player = players.find(p => p.playbackState === MprisPlaybackState.Playing && isSpotify(p));
-        if (player) return player;
-
-        player = players.find(p => p.playbackState === MprisPlaybackState.Playing && isZen(p));
-        if (player) return player;
-
-        player = players.find(p => p.playbackState === MprisPlaybackState.Playing);
-        if (player) return player;
-
-        // Paused: same order
-        player = players.find(p => isSpotify(p));
-        if (player) return player;
-        
-        player = players.find(p => isZen(p));
-        if (player) return player;
-
-        return players[0];
-    }    
+    readonly property var activePlayer: Player.active
 
     property bool status: activePlayer?.playbackState === MprisPlaybackState.Playing
     
@@ -113,24 +88,5 @@ BarBlock {
             Behavior on opacity { NumberAnimation { duration: 200; easing.type: Easing.InOutQuad } }
         }
 
-        // Text {
-        //     anchors.centerIn: parent
-        //     text: ""
-        //     color: "#ebdbb2"
-        //     font.pixelSize: {
-        //         if(!root.activePlayer)
-        //             return 18
-        //         return 14
-        //     }
-        //     Behavior on font.pixelSize { NumberAnimation { duration: 200; easing.type: Easing.InOutQuad } }
-        //     font.family: "JetBrainsMono Nerd Font"
-        //     opacity: {
-        //         if(root.status || root.activePlayer)
-        //             return 1  
-        //         if(!root.status)
-        //             return 0.33
-        //     } 
-        //     Behavior on opacity { NumberAnimation { duration: 200; easing.type: Easing.InOutQuad } }
-        // }
     }
 }
