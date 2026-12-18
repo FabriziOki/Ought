@@ -40,6 +40,9 @@ Singleton {
     popupBgColor: "#d01b1814"
     popupItemBgOnColor: "#a0262321"
 
+    // Bar block under the pointer
+    barHoverColor: "transparent"
+
     progressBarBg: "#504238"
     
     
@@ -91,6 +94,7 @@ Singleton {
     property string iconPressedColor
     property string popupBgColor
     property string popupItemBgOnColor
+    property color barHoverColor
     property string progressBarBg
     property Gradient buttonInactiveGradientV
     property Gradient buttonInactiveGradientH

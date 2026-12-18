@@ -6,14 +6,20 @@ BarBlock {
   id: root
   content: Row {
     anchors.verticalCenter: parent.verticalCenter
-    spacing: 10
+    spacing: 12
 
     BarText {
       symbolText: ` ${Datetime.date}`
       anchors.verticalCenter: parent.verticalCenter
     }
+    Separator {
+      anchors.verticalCenter: parent.verticalCenter
+    }
     BarText {
       symbolText: ` ${Datetime.time}`
+      anchors.verticalCenter: parent.verticalCenter
+    }
+    Separator {
       anchors.verticalCenter: parent.verticalCenter
     }
     Image {
@@ -23,8 +29,10 @@ BarBlock {
       anchors.verticalCenter: parent.verticalCenter
     }
     BarText {
-      symbolText: `${Math.round(Weather.tempC)}°C`
+      symbolText: Weather.loaded ? `${Math.round(Weather.tempC)}°C` : "--°C"
       anchors.verticalCenter: parent.verticalCenter
+      // Old reading
+      opacity: Weather.stale ? 0.5 : 1
     }
   }
 }

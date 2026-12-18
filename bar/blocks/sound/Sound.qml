@@ -11,6 +11,14 @@ BarBlock {
   visible: Pipewire.ready
 
   property PwNode sink: Pipewire.defaultAudioSink
+
+  onRightClicked: if (sink?.audio) sink.audio.muted = !sink.audio.muted
+  // 5% per wheel step
+  onScrolled: steps => {
+    if (!sink?.audio) return
+    sink.audio.muted = false
+    sink.audio.volume = Math.max(0, Math.min(1.5, sink.audio.volume + steps * 0.05))
+  }
   // null at startup
   property int volume: Math.round((sink?.audio?.volume ?? 0) * 100)
   property bool muted: sink?.audio?.muted ?? false

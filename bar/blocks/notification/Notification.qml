@@ -7,6 +7,8 @@ import "../../../"
 BarBlock {
     id: root
 
+    onRightClicked: NotificationManager.doNotDisturb = !NotificationManager.doNotDisturb
+
     content: Item {
         implicitWidth: Theme.get.scaled(20)
         implicitHeight: Theme.get.scaled(20)

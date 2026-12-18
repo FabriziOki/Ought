@@ -5,6 +5,7 @@ import Quickshell.Hyprland
 import QtQuick
 import QtQuick.Layouts
 import "blocks" as Blocks
+import "blocks/osd"
 import "blocks/music"        as Music
 import "blocks/network"      as Network
 import "blocks/bluetooth"    as Bluetooth
@@ -30,12 +31,12 @@ Scope {
             color: "transparent"
 
             WlrLayershell.exclusiveZone: 35
-            WlrLayershell.keyboardFocus: popouts.pinned ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+            WlrLayershell.keyboardFocus: popouts.pinned || popouts.held ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
-            // Keyboard for pinned popouts, click outside closes
+            // Pinned or held popouts close on a click outside
             HyprlandFocusGrab {
                 windows: [bar]
-                active: popouts.pinned
+                active: popouts.pinned || popouts.held
                 onCleared: popouts.hasCurrent = false
             }
 
@@ -129,6 +130,15 @@ Scope {
             }
 
             Connections {
+                target: Osd
+
+                function onShowingChanged() {
+                    if (Osd.showing) bar.showOsd()
+                    else if (popouts.currentName === "osd") popouts.hasCurrent = false
+                }
+            }
+
+            Connections {
                 target: NotificationManager
 
                 function onActiveChanged() {
@@ -145,6 +155,8 @@ Scope {
                 id: popouts
                 barWidth: bar.width
                 onPinnedChanged: if (!pinned) closeDelay.start()
+                // Back to a toast that is still showing
+                onHasCurrentChanged: if (!hasCurrent && NotificationManager.active) bar.showToast()
 
                 y: 35
                 HoverHandler {
@@ -168,9 +180,13 @@ Scope {
                 acceptedButtons: Qt.NoButton
                 propagateComposedEvents: true
 
-                onPositionChanged: event => checkPopout(event.x)
+                onPositionChanged: event => {
+                    BarHover.block = bar.blockAt(event.x, event.y)
+                    checkPopout(event.x)
+                }
 
                 onExited: {
+                    BarHover.block = null
                     // Time to reach the popout
                     closeDelay.start()
                 }
@@ -180,61 +196,82 @@ Scope {
                 id: closeDelay
                 interval: 100
                 onTriggered: {
-                    if (!popoutHover.hovered && !popouts.pinned) {
+                    if (!popoutHover.hovered && !popouts.pinned && !popouts.held)
                         popouts.hasCurrent = false
-                        // Back to a toast that is still showing
-                        if (NotificationManager.active) bar.showToast()
-                    }
                 }
             }
 
             function showToast(): void {
-                if (popouts.pinned) return
+                if (popouts.pinned || popouts.held) return
+                // Toast waits for the OSD
+                if (popouts.hasCurrent && popouts.currentName === "osd") return
                 popouts.currentName = "toast"
                 popouts.currentCenter = bar.width / 2
                 popouts.hasCurrent = true
             }
 
+            // Not over a popout opened by hover or click
+            function showOsd(): void {
+                if (popouts.pinned || popouts.held) return
+                if (popouts.hasCurrent && !["toast", "osd"].includes(popouts.currentName)) return
+                popouts.currentName = "osd"
+                popouts.currentCenter = bar.width / 2
+                popouts.hasCurrent = true
+            }
+
+            // hover: also opens on hover, otherwise only on click
+            readonly property var popoutBlocks: [
+                { item: musicBlock, name: "music", hover: true },
+                { item: soundBlock, name: "sound", hover: true },
+                { item: btBlock, name: "bluetooth", hover: false },
+                { item: networkBlock, name: "network", hover: false },
+                { item: batteryBlock, name: "battery", hover: true },
+                { item: notificationBlock, name: "notification", hover: false }
+            ]
+
+            Component.onCompleted: {
+                for (const b of popoutBlocks) b.item.leftClicked.connect(() => clickPopout(b))
+            }
+
+            function blockAt(x: real, y: real): Item {
+                let item = allBlocks.childAt(x, y)
+                let found = null
+                while (item) {
+                    if (item instanceof BarBlock) found = item
+                    const p = item.mapFromItem(allBlocks, x, y)
+                    item = item.childAt(p.x, p.y)
+                }
+                return found
+            }
+
+            function openPopout(b): void {
+                popouts.currentName = b.name
+                popouts.currentCenter = b.item.mapToItem(allBlocks, 0, 0).x + b.item.width / 2
+                popouts.hasCurrent = true
+            }
+
+            // Toggles, and keeps it open until a click outside
+            function clickPopout(b): void {
+                closeDelay.stop()
+                if (popouts.hasCurrent && popouts.currentName === b.name && popouts.held) {
+                    popouts.hasCurrent = false
+                    return
+                }
+                popouts.pinned = false
+                openPopout(b)
+                popouts.held = true
+            }
+
             function checkPopout(x: real): void {
-                function inBlock(item: Item): bool {
-                    const left = item.mapToItem(allBlocks, 0, 0).x
-                    return x >= left && x <= left + item.width
-                }
-
-                function centerOf(item: Item): real {
-                    return item.mapToItem(allBlocks, 0, 0).x + item.width / 2
-                }
-
-                if (popouts.pinned) return
+                if (popouts.pinned || popouts.held) return
                 closeDelay.stop()
 
-                if (inBlock(soundBlock)) {
-                    popouts.currentName   = "sound"
-                    popouts.currentCenter = centerOf(soundBlock)
-                    popouts.hasCurrent    = true
-                } else if (inBlock(musicBlock)) {
-                    popouts.currentName   = "music"
-                    popouts.currentCenter = centerOf(musicBlock)
-                    popouts.hasCurrent    = true
-                } else if (inBlock(btBlock)) {
-                    popouts.currentName   = "bluetooth"
-                    popouts.currentCenter = centerOf(btBlock)
-                    popouts.hasCurrent    = true
-                } else if (inBlock(networkBlock)) {
-                    popouts.currentName   = "network"
-                    popouts.currentCenter = centerOf(networkBlock)
-                    popouts.hasCurrent    = true
-                } else if (inBlock(batteryBlock)) {
-                    popouts.currentName   = "battery"
-                    popouts.currentCenter = centerOf(batteryBlock)
-                    popouts.hasCurrent    = true
-                } else if (inBlock(notificationBlock)) {
-                    popouts.currentName   = "notification"
-                    popouts.currentCenter = centerOf(notificationBlock)
-                    popouts.hasCurrent    = true
-                } else {
-                    closeDelay.start()
-                }
+                const b = popoutBlocks.find(b => {
+                    const left = b.item.mapToItem(allBlocks, 0, 0).x
+                    return b.hover && x >= left && x <= left + b.item.width
+                })
+                if (b) openPopout(b)
+                else closeDelay.start()
             }
         }
     }

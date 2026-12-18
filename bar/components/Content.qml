@@ -7,6 +7,7 @@ import "../blocks/bluetooth"      as Bluetooth
 import "../blocks/sound"          as Sound
 import "../blocks/battery"        as Battery
 import "../blocks/notification"   as Notification
+import "../blocks/osd"            as Osd
 
 Item {
     id: root
@@ -27,6 +28,11 @@ Item {
         Popout {
             name: "toast"
             sourceComponent: Component { Notification.ToastContent { wrapper: root.wrapper } }
+        }
+
+        Popout {
+            name: "osd"
+            sourceComponent: Component { Osd.OsdContent { wrapper: root.wrapper } }
         }
 
         Popout {

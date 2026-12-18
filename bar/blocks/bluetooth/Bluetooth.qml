@@ -10,6 +10,8 @@ BarBlock {
 
     property var adapter: Bluetooth.defaultAdapter 
     property bool status: adapter?.enabled ?? false
+
+    onRightClicked: if (adapter) adapter.enabled = !adapter.enabled
     
     property bool isConnected: {
         if (!adapter) return false;

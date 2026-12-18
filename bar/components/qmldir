@@ -15,3 +15,5 @@ ListRow 1.0 ListRow.qml
 BarShape 1.0 BarShape.qml
 PopupHeader 1.0 PopupHeader.qml
 ScrollList 1.0 ScrollList.qml
+Separator 1.0 Separator.qml
+singleton BarHover 1.0 BarHover.qml

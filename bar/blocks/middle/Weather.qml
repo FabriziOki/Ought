@@ -2,10 +2,18 @@ pragma Singleton
 
 import Quickshell
 import Quickshell.Io
+import Quickshell.Networking
 import QtQuick
 
 Singleton {
     id: root
+
+    // False until the first reading, cached or fetched
+    property bool loaded: false
+    // ms, wall clock
+    property real updatedAt: 0
+    // Older than 2h
+    readonly property bool stale: loaded && clock.date.getTime() - updatedAt > 2 * 3600000
 
     // Current
     property real tempC: 0
@@ -27,8 +35,23 @@ Singleton {
     property var dailySunrise: []
     property var dailySunset: []
 
+    readonly property string url: "https://api.open-meteo.com/v1/forecast" +
+        "?latitude=-25.27&longitude=-57.49" +
+        "&current=temperature_2m,apparent_temperature,relativehumidity_2m,weathercode,uv_index,windspeed_10m" +
+        "&hourly=precipitation_probability" +
+        "&daily=weathercode,temperature_2m_max,temperature_2m_min,precipitation_probability_max,uv_index_max,sunrise,sunset" +
+        "&timezone=America%2FAsuncion" +
+        "&forecast_days=3"
+
+    readonly property int refreshMs: 30 * 60000
+    property int failures: 0
+    property var request: null
+
+    readonly property bool online: Networking.devices.values.some(d => d.connected)
+
     // WMO codes
     function descFromCode(code) {
+        if (!loaded)               return "weather-none-available"
         if (code === 0)            return "stock_weather-sunny"  // Clear
         if (code <= 2)             return "stock_weather-few-clouds"  // Partly cloudy
         if (code === 3)            return "stock_weather-cloudy"  // Overcast
@@ -41,63 +64,110 @@ Singleton {
         return "weather-none-available"
     }
 
-    Component.onCompleted: weather.running = true
-
-    Process {
-        id: weather
-        command: [
-            "curl", "-sL",
-            "https://api.open-meteo.com/v1/forecast" +
-            "?latitude=-25.27&longitude=-57.49" +
-            "&current=temperature_2m,apparent_temperature,relativehumidity_2m,weathercode,uv_index,windspeed_10m" +
-            "&hourly=precipitation_probability" +
-            "&daily=weathercode,temperature_2m_max,temperature_2m_min,precipitation_probability_max,uv_index_max,sunrise,sunset" +
-            "&timezone=America%2FAsuncion" +
-            "&forecast_days=3"
-        ]
-
-        property string buffer: ""
-
-        stdout: SplitParser {
-            onRead: data => weather.buffer += data + "\n"
-        }
-
-        onExited: {
-            if (weather.buffer.trim() === "") return
-
+    function fetch(): void {
+        if (request) return
+        const xhr = new XMLHttpRequest()
+        request = xhr
+        timeout.restart()
+        xhr.onreadystatechange = () => {
+            if (xhr.readyState !== XMLHttpRequest.DONE || request !== xhr) return
+            request = null
+            timeout.stop()
+            let w = null
             try {
-                const w = JSON.parse(weather.buffer)
-
-                const c = w.current
-                root.tempC      = c.temperature_2m
-                root.feelsLikeC = c.apparent_temperature
-                root.humidity   = c.relativehumidity_2m
-                root.uvIndex    = c.uv_index
-                root.windspeed  = c.windspeed_10m
-                root.weatherCode = c.weathercode
-
-                root.hourlyRainProb = w.hourly.precipitation_probability.slice(0, 24)
-
-                root.dailyMax     = w.daily.temperature_2m_max
-                root.dailyMin     = w.daily.temperature_2m_min
-                root.dailyCode    = w.daily.weathercode
-                root.dailyRainMax = w.daily.precipitation_probability_max
-                root.dailyUvMax   = w.daily.uv_index_max
-                root.dailySunrise = w.daily.sunrise
-                root.dailySunset  = w.daily.sunset
-
-            } catch (e) {
-                console.error("Weather parse error:", e)
+                if (xhr.status === 200) w = JSON.parse(xhr.responseText)
+            } catch (e) {}
+            if (w?.current) {
+                apply(w, Date.now())
+                cache.setText(JSON.stringify({ updatedAt: updatedAt, data: w }))
+                failures = 0
+            } else {
+                failed()
             }
+        }
+        xhr.open("GET", url)
+        xhr.send()
+    }
 
-            weather.buffer = ""
+    function failed(): void {
+        failures++
+        // 30s, 1m, 2m ... up to 10m
+        retry.interval = Math.min(30000 * Math.pow(2, failures - 1), 600000)
+        retry.restart()
+    }
+
+    function apply(w, time: real): void {
+        const c = w.current
+        tempC = c.temperature_2m
+        feelsLikeC = c.apparent_temperature
+        humidity = c.relativehumidity_2m
+        uvIndex = c.uv_index
+        windspeed = c.windspeed_10m
+        weatherCode = c.weathercode
+
+        hourlyRainProb = w.hourly?.precipitation_probability?.slice(0, 24) ?? []
+
+        const d = w.daily ?? {}
+        dailyMax = d.temperature_2m_max ?? []
+        dailyMin = d.temperature_2m_min ?? []
+        dailyCode = d.weathercode ?? []
+        dailyRainMax = d.precipitation_probability_max ?? []
+        dailyUvMax = d.uv_index_max ?? []
+        dailySunrise = d.sunrise ?? []
+        dailySunset = d.sunset ?? []
+
+        updatedAt = time
+        loaded = true
+    }
+
+    Component.onCompleted: fetch()
+
+    // Refetch when back online
+    onOnlineChanged: if (online) reconnect.restart()
+
+    // Last reading, shown until a new one arrives
+    FileView {
+        id: cache
+        path: Quickshell.cachePath("weather.json")
+        printErrors: false
+        onLoaded: {
+            try {
+                const c = JSON.parse(text())
+                if (!root.loaded && c.data?.current) root.apply(c.data, c.updatedAt)
+            } catch (e) {}
+        }
+    }
+
+    SystemClock {
+        id: clock
+        precision: SystemClock.Minutes
+        // Wall clock, so it also catches up after sleep
+        onDateChanged: if (date.getTime() - root.updatedAt > root.refreshMs) root.fetch()
+    }
+
+    Timer {
+        id: timeout
+        interval: 15000
+        onTriggered: {
+            const xhr = root.request
+            root.request = null
+            xhr?.abort()
+            root.failed()
         }
     }
 
     Timer {
-        interval: 2700000  // 45 min
-        running: true
-        repeat: true
-        onTriggered: weather.running = true
+        id: retry
+        onTriggered: root.fetch()
+    }
+
+    // DNS needs a moment after connecting
+    Timer {
+        id: reconnect
+        interval: 3000
+        onTriggered: {
+            root.failures = 0
+            root.fetch()
+        }
     }
 }

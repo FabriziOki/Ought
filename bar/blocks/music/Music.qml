@@ -15,6 +15,9 @@ BarBlock {
     
     readonly property var activePlayer: Player.active
 
+    onMiddleClicked: if (activePlayer?.canTogglePlaying) activePlayer.togglePlaying()
+    onRightClicked: Player.showCava = !Player.showCava
+
     property bool status: activePlayer?.playbackState === MprisPlaybackState.Playing
     
     property string currentPlayer: (activePlayer?.identity ?? "").toLowerCase()
@@ -37,7 +40,33 @@ BarBlock {
         onTriggered: root.time += interval / 1000
     }
 
-    content: Item {
+    content: Row {
+        spacing: 0
+
+        // Right-click toggles
+        Item {
+            id: cava
+            anchors.verticalCenter: parent.verticalCenter
+            width: Player.showCava && !bars.missing ? Theme.get.scaled(78) : 0
+            height: Theme.get.scaled(16)
+            clip: true
+            Behavior on width { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
+
+            CavaBars {
+                id: bars
+                anchors.right: parent.right
+                width: Theme.get.scaled(78) 
+                height: parent.height
+                // Only while playing, the bar redraws for every frame
+                running: Player.showCava && root.status
+                visible: cava.width > 0
+                color: root.circleColors[1]
+                opacity: root.status ? 1 : 0.4
+                Behavior on opacity { NumberAnimation { duration: 200 } }
+            }
+        }
+
+        Item {
         implicitWidth: 36
         implicitHeight: 36
 
@@ -88,5 +117,6 @@ BarBlock {
             Behavior on opacity { NumberAnimation { duration: 200; easing.type: Easing.InOutQuad } }
         }
 
+    }
     }
 }

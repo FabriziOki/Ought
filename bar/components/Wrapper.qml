@@ -11,6 +11,8 @@ Item {
     property real currentCenter: 0
     property bool hasCurrent: false
     property bool pinned: false
+    // Opened by click, stays until a click outside
+    property bool held: false
     property real barWidth: 0
 
     // Final size, before animating
@@ -20,7 +22,11 @@ Item {
 
     // Keep the last width while closing
     onContentWidthChanged: if (contentWidth > 0) targetWidth = contentWidth
-    onHasCurrentChanged: if (!hasCurrent) pinned = false
+    onHasCurrentChanged: {
+        if (hasCurrent) return
+        pinned = false
+        held = false
+    }
 
     // Animation
     readonly property int easingType: Easing.OutExpo

@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import "../../"
 
 Rectangle {
   id: root
@@ -18,24 +19,18 @@ Rectangle {
   property bool dim: false
   property bool underline: false
   property var onClicked: function() {}
+  signal leftClicked()
+  signal rightClicked()
+  signal middleClicked()
+  // Wheel steps, positive is up
+  signal scrolled(int steps)
   property var onHoveredChanged: function() {}
 
-  property string hoveredBgColor: "#1b1918"
+  property color hoveredBgColor: Theme.get.barHoverColor
 
-  color: {
-    if (mouseArea.containsMouse)
-      return hoveredBgColor;
-    return "transparent";
-  }
-
-  states: [
-    State {
-      when: mouseArea.containsMouse
-      PropertyChanges {
-        target: root
-      }
-    }
-  ]
+  // From the bar, a block's own containsMouse can stick after a click
+  readonly property bool highlighted: BarHover.block === root
+  color: highlighted ? hoveredBgColor : "transparent"
 
   Behavior on color {
     ColorAnimation {
@@ -56,8 +51,17 @@ Rectangle {
     id: mouseArea
     anchors.fill: root
     hoverEnabled: true
-    acceptedButtons: Qt.LeftButton
-    onClicked: root.onClicked()
+    acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+    onClicked: mouse => {
+      if (mouse.button === Qt.RightButton) return root.rightClicked()
+      if (mouse.button === Qt.MiddleButton) return root.middleClicked()
+      root.onClicked()
+      root.leftClicked()
+    }
+    onWheel: wheel => {
+      const steps = Math.round(wheel.angleDelta.y / 120)
+      if (steps !== 0) root.scrolled(steps)
+    }
     onContainsMouseChanged: root.onHoveredChanged()
     cursorShape: Qt.PointingHandCursor
   }
